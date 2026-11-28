@@ -1,4 +1,8 @@
-# PreViz Animatic
+<p align="center">
+  <img src="docs/logo.png" width="160" alt="PreViz logo">
+</p>
+
+<h1 align="center">PreViz Animatic</h1>
 
 <p align="center">
   <img src="https://img.shields.io/badge/platform-Android%2010%2B-3DDC84?style=for-the-badge&logo=android&logoColor=white">
