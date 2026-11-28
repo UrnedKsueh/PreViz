@@ -6,6 +6,12 @@ It started as a way to rough out scenes quickly without moving between a drawing
 
 Version 1.5. Kotlin, Jetpack Compose, minSdk 29 (Android 10).
 
+## Screenshots
+
+| Home | New storyboard | Layout | Editor |
+|:---:|:---:|:---:|:---:|
+| <img src="docs/screenshots/01-home.jpg" width="170" alt="PreViz home screen with a sample animatic"> | <img src="docs/screenshots/02-new-menu.jpg" width="170" alt="The new storyboard menu: blank, import images, from audio, open file"> | <img src="docs/screenshots/03-layout.jpg" width="170" alt="Choosing aspect ratio and frame rate"> | <img src="docs/screenshots/04-editor.jpg" width="170" alt="The editor with drawing tools, transport and shot strip"> |
+
 ## What it does
 
 **Draw**
@@ -58,6 +64,8 @@ Clipping masks, and a two-finger freehand override for snapping.
 ## License and credits
 
 PreViz is released under the Apache License 2.0. See LICENSE. Third-party code and libraries are credited in NOTICE, including the four files adapted from WishyClip by WishIssue (`Mp4Encoder`, `AudioMixer`, `BrushFormats`, `BrushArchives`), each of which keeps its original notice and says it was modified.
+
+The PreViz name and logo are my own artwork. The Apache License covers the code and does not give permission to use the name or logo to brand a fork or a different app, so please rename your fork.
 
 PreViz is not affiliated with or endorsed by any other app or company. Product and format names belong to their owners and appear only to describe file compatibility.
 

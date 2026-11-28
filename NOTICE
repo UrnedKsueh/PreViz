@@ -30,3 +30,8 @@ The full text of the Apache License, Version 2.0 is in the LICENSE file at the p
    PreViz can read common brush files and writes standard cut list (EDL) and timeline XML files so a project can move
    to other editing tools. Product and format names belong to their owners and are used only to say what a file is.
    The brush presets, brush names, icons, stickman poses and logo in PreViz were made for PreViz.
+
+5. Name and logo
+   The PreViz name, logo and launcher icons are original artwork by Ksueh (UrnedKsueh). As Section 6 of the Apache
+   License says, the licence does not grant rights to use the project's name or marks, other than to describe where the
+   work came from.
