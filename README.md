@@ -1,5 +1,22 @@
 # PreViz Animatic
 
+<p align="center">
+  <img src="https://img.shields.io/badge/platform-Android%2010%2B-3DDC84?style=for-the-badge&logo=android&logoColor=white">
+  <img src="https://img.shields.io/badge/language-Kotlin-7F52FF?style=for-the-badge&logo=kotlin&logoColor=white">
+  <img src="https://img.shields.io/badge/UI-Jetpack%20Compose-4285F4?style=for-the-badge&logo=jetpackcompose&logoColor=white">
+  <img src="https://img.shields.io/badge/license-Apache%202.0-blue?style=for-the-badge">
+  <a href="https://github.com/UrnedKsueh/PreViz/releases/latest"><img src="https://img.shields.io/github/v/release/UrnedKsueh/PreViz?style=for-the-badge"></a>
+</p>
+
+<p align="center">PreViz is free with no ads. If it helps your work, a tip keeps it going.</p>
+
+<p align="center">
+  <a href="https://ko-fi.com/urnedksueh"><img src="https://img.shields.io/badge/Support%20me%20on%20Ko--fi-FF5E5B?style=for-the-badge&logo=kofi&logoColor=white"></a>
+</p>
+
+> [!NOTE]
+> PreViz is an early release from a solo developer, so some things may be rough. If something breaks, please open an issue.
+
 PreViz is an Android app for turning a storyboard into an animatic on your phone or tablet. You draw each shot, set how long it lasts, add a camera move and some sound, then press play and see the whole sequence run. When it feels right, you export it.
 
 It started as a way to rough out scenes quickly without moving between a drawing app, a timeline app and an audio recorder. Everything happens in one place, and everything stays on your device unless you choose to sync it.
