@@ -14,8 +14,18 @@ jobs:
           java-version: '17'
       - uses: gradle/actions/setup-gradle@v5
       - run: chmod +x gradlew
-      - run: ./gradlew assembleDebug
+      - name: Decode keystore
+        run: echo "${{ secrets.KEYSTORE_BASE64 }}" | base64 -d > "$RUNNER_TEMP/release.jks"
+      - name: Build signed release APK
+        env:
+          KS_PASS: ${{ secrets.KEYSTORE_PASSWORD }}
+        run: >
+          ./gradlew assembleRelease
+          -Pandroid.injected.signing.store.file="$RUNNER_TEMP/release.jks"
+          -Pandroid.injected.signing.store.password="$KS_PASS"
+          -Pandroid.injected.signing.key.alias=previz
+          -Pandroid.injected.signing.key.password="$KS_PASS"
       - uses: actions/upload-artifact@v5
         with:
-          name: PreViz-debug-apk
-          path: app/build/outputs/apk/debug/*.apk
+          name: PreViz-release-apk
+          path: app/build/outputs/apk/release/*.apk
