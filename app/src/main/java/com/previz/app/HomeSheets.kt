@@ -498,7 +498,7 @@ private fun DriveSyncPage(vm: AppViewModel) {
             PalSwitchRow(Icons.Filled.Autorenew, "Sync on launch", autoOn) { autoOn = it; DriveAuth.setAutoSync(context, it) }
         }
         PalNote(status)
-        PalNote("Your storyboards are stored in a private app folder in your own Google Drive. Only you can access it, and it does not use any of your storage quota.")
+        PalNote("Your storyboards are stored in a private app folder in your own Google Drive. Only you can access it, and it counts toward your Google storage.")
         PalNote("Changes sync automatically and the most recent edit is kept. If two devices edit the same storyboard, the earlier version is saved as a separate copy. Deleting a storyboard removes it from your other devices at their next sync.")
     }
 }
