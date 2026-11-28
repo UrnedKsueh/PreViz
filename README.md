@@ -1,0 +1,64 @@
+# PreViz Animatic
+
+PreViz is an Android app for turning a storyboard into an animatic on your phone or tablet. You draw each shot, set how long it lasts, add a camera move and some sound, then press play and see the whole sequence run. When it feels right, you export it.
+
+It started as a way to rough out scenes quickly without moving between a drawing app, a timeline app and an audio recorder. Everything happens in one place, and everything stays on your device unless you choose to sync it.
+
+Version 1.5. Kotlin, Jetpack Compose, minSdk 29 (Android 10).
+
+## What it does
+
+**Draw**
+- Brush, eraser, smudge, lasso, fill, shapes, gradients, symmetry, perspective guides, a light table and a transform tool with Free, Distort and Warp modes.
+- Layers with blend modes, onion skin, selections and filters.
+- Brush Studio: tune spacing, scatter, taper, tip, flow and pen pressure with a live preview pad. Brushes can be shared as a QR code or a text file.
+- Reads common brush file formats (see NOTICE) so you can bring in brushes you already own. PreViz ships only its own brush presets.
+
+**Time it**
+- A shot strip and a multi-track timeline. Drag shot edges to set length, snap to markers and sound.
+- Per-shot transitions (cut, dissolve) and camera moves (static, pan, zoom, tilt) with start and end frames, plus dialogue and notes.
+- Record voice-over or effects straight onto the timeline, or import audio.
+
+**Share it**
+- Export a PDF contact sheet or slideshow, GIF, MP4, JPEG or PNG stills, cut-list (EDL) and timeline XML bundles, or a `.PVF` PreViz project file.
+- Optional Google Drive sync (app data folder only), with a profile, name, photo and short bio.
+
+## Building
+
+1. Unzip, then File > Open in Android Studio and pick this folder.
+2. Let Gradle sync. Install the Android 35 SDK if it asks.
+3. Run on a phone or emulator with Android 10 or newer.
+
+The Gradle wrapper scripts are not included. Run `gradle wrapper` once, or let Android Studio create them. More detail is in BUILD-NOTES.md.
+
+Building on the phone itself also works: install an on-device Android IDE, install `platforms;android-35` and `build-tools;35.0.0` with `sdkmanager`, copy the project to internal storage and build the debug variant. If it runs out of memory, lower `-Xmx` in `gradle.properties` to 1024m.
+
+**Signing.** No keys are included. Debug builds use the default debug key. For a release build, create your own keystore and keep it out of git (the `.gitignore` already skips common key files).
+
+**Drive sync.** If you build your own copy and want cloud sync to work, create an OAuth client in Google Cloud Console for your package name and signing key. Without one, the app works normally and sync simply fails to sign in.
+
+## Where things are
+
+Everything is in `app/src/main/java/com/previz/app`.
+
+| Area | Files |
+|---|---|
+| Home and profile | HomeScreen, HomeSheets, Profile, ProfilePage, ProfilePhotoEditor |
+| Editor | EditorScreen, EditorChrome, AnimaticChrome, DrawCanvas, LayoutCanvas |
+| Drawing engine | DrawEngine, Blend, Filters, Transform, Brushes, BrushStudio, BrushPanel |
+| Timeline and sound | TimelinePanel, AnimaticScreen, InlinePlayback, AudioBrowser, AudioTools, AudioMixer |
+| Export and files | ExportScreen, Exporters, PanelExport, Mp4Exporter, Mp4Encoder, PackageIO |
+| Cloud sync | DriveAuth, DriveApi, DriveSync |
+| Look and feel | Theme, StyleKit, ListKit, ColorStudio |
+
+## Not done yet
+
+Clipping masks, and a two-finger freehand override for snapping.
+
+## License and credits
+
+PreViz is released under the Apache License 2.0. See LICENSE. Third-party code and libraries are credited in NOTICE, including the four files adapted from WishyClip by WishIssue (`Mp4Encoder`, `AudioMixer`, `BrushFormats`, `BrushArchives`), each of which keeps its original notice and says it was modified.
+
+PreViz is not affiliated with or endorsed by any other app or company. Product and format names belong to their owners and appear only to describe file compatibility.
+
+The change history is in CHANGELOG.md.

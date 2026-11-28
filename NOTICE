@@ -1,0 +1,32 @@
+PreViz Animatic
+Copyright 2026 Ksueh (UrnedKsueh)
+
+PreViz is original software, except for the third-party parts listed below. Each one stays under its own licence.
+The full text of the Apache License, Version 2.0 is in the LICENSE file at the project root.
+
+1. Adapted source code: WishyClip
+   Mp4Encoder.kt, AudioMixer.kt, BrushFormats.kt and BrushArchives.kt are adapted from WishyClip
+   (https://github.com/wishissue/WishyClip), a free, open source frame-by-frame animation app for Android made by
+   WishIssue (https://github.com/wishissue). WishyClip is Copyright 2025 Wishy Clip Open Source Contributors and is
+   licensed under the Apache License, Version 2.0.
+   Each file was modified for PreViz (package, naming, limits and how it connects to the PreViz project model) and
+   keeps the original copyright and licence notice together with a statement that it was changed.
+   Everything else in PreViz that calls these files is original PreViz code.
+
+   WishyClip's own NOTICE file also mentions the Android Open Source Project, the "Wishy Blue" palette, and the Plus
+   Jakarta Sans and Bagel Fat One fonts (SIL Open Font License 1.1). Those belong to WishyClip's interface and are not
+   part of the four adapted files. PreViz does not use that palette or bundle those fonts.
+
+2. Libraries (all under the Apache License, Version 2.0)
+   - ZXing core, Copyright 2007 ZXing authors (brush QR codes)
+   - AndroidX, Jetpack Compose, Material 3, Navigation and CameraX, Copyright The Android Open Source Project
+   - Material icons, Copyright Google LLC
+
+3. Google services
+   Cloud sync uses Google Play services Auth and the Google Drive REST API, which are provided under Google's own
+   terms: https://developers.google.com/terms
+
+4. File formats and names
+   PreViz can read common brush files and writes standard cut list (EDL) and timeline XML files so a project can move
+   to other editing tools. Product and format names belong to their owners and are used only to say what a file is.
+   The brush presets, brush names, icons, stickman poses and logo in PreViz were made for PreViz.
