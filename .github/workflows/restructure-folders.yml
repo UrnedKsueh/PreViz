@@ -1,0 +1,216 @@
+name: Move code into folders
+
+# One-time job. Run it from the Actions tab (Run workflow).
+# It moves the Kotlin files into datamodel / datasource / helper / navigation / screens / ui.theme,
+# fixes the package lines and imports, and pushes the result to a new branch called "folders".
+# Your main branch is not changed. Build the "folders" branch first, then merge it if it builds.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  folders:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Move files and fix imports
+        run: |
+          cat > "$RUNNER_TEMP/restructure.py" <<'PYEOF'
+          #!/usr/bin/env python3
+          """Reorganises PreViz's flat com.previz.app package into datamodel / datasource / helper /
+          navigation / screens / ui.theme folders. Usage: python3 restructure.py <path-to-app/src/main/java/com/previz/app>"""
+          import os, re, sys, shutil
+
+          ROOT_PKG = "com.previz.app"
+          src = sys.argv[1].rstrip("/")
+
+          def strip_code(s):
+              out = []; i = 0; n = len(s)
+              while i < n:
+                  c = s[i]
+                  if s.startswith("/*", i):
+                      j = s.find("*/", i + 2); j = n if j < 0 else j + 2; out.append(" "); i = j
+                  elif s.startswith("//", i):
+                      j = s.find("\n", i); j = n if j < 0 else j; i = j
+                  elif s.startswith('"""', i):
+                      j = s.find('"""', i + 3); j = n if j < 0 else j + 3; out.append('""'); i = j
+                  elif c == '"':
+                      j = i + 1
+                      while j < n and s[j] != '"': j += 2 if s[j] == "\\" else 1
+                      out.append('""'); i = j + 1
+                  elif c == "'":
+                      j = i + 1
+                      while j < n and s[j] != "'": j += 2 if s[j] == "\\" else 1
+                      out.append("''"); i = j + 1
+                  else:
+                      out.append(c); i += 1
+              return "".join(out)
+
+
+          MAP = {
+           # datamodel: plain data classes and enums
+           "Model.kt": ("datamodel", "DataModel.kt"), "Blend.kt": ("datamodel", None), "AppMode.kt": ("datamodel", None),
+           # datasource: storage, settings, Google Drive
+           "Storage.kt": ("datasource", None), "AppSettings.kt": ("datasource", None), "Workspace.kt": ("datasource", None),
+           "Profile.kt": ("datasource", None), "Assets.kt": ("datasource", None), "Brushes.kt": ("datasource", None),
+           "PackageIO.kt": ("datasource", None), "DriveApi.kt": ("datasource", None), "DriveAuth.kt": ("datasource", None),
+           "DriveSync.kt": ("datasource", None),
+           # helper: engines, codecs, exporters, permissions
+           "Permissions.kt": ("helper", None), "CrashLog.kt": ("helper", None), "Images.kt": ("helper", None),
+           "Filters.kt": ("helper", None), "Transform.kt": ("helper", None), "DrawEngine.kt": ("helper", None),
+           "Exporters.kt": ("helper", None), "Mp4Encoder.kt": ("helper", None), "Mp4Exporter.kt": ("helper", None),
+           "PanelExport.kt": ("helper", None), "AudioMixer.kt": ("helper", None), "AudioTools.kt": ("helper", None),
+           "BrushFormats.kt": ("helper", None), "BrushArchives.kt": ("helper", None), "BrushFileImport.kt": ("helper", None),
+           # ui.theme
+           "Theme.kt": ("ui.theme", None), "StyleKit.kt": ("ui.theme", None),
+           # screens: each full screen plus its ViewModel
+           "HomeScreen.kt": ("screens", None), "HomeSheets.kt": ("screens", None), "EditorScreen.kt": ("screens", None),
+           "AnimaticScreen.kt": ("screens", None), "ExportScreen.kt": ("screens", None), "StructureScreen.kt": ("screens", None),
+           "ProfilePage.kt": ("screens", None), "AppViewModel.kt": ("screens", None),
+          }
+          # everything else that is UI building blocks goes to screens/components
+          COMPONENTS = ["AnimaticChrome","AtcMenu","AudioBrowser","BrushPanel","BrushStudio","ColorStudio","Common","DockSheet",
+           "DrawCanvas","DrawingSettings","EditorChrome","HelpContent","HoldLabel","InlinePlayback","InspectorPanel","LayoutCanvas",
+           "ListKit","Movable","PanelTap","ProfilePhotoEditor","SettingsMenu","SidePanels","TimelinePanel","ToolPanels"]
+          for c in COMPONENTS: MAP[c + ".kt"] = ("screens.components", None)
+          STAY = {"MainActivity.kt", "PreVizApplication.kt"}
+
+          def pkg_dir(p): return p.replace(".", "/")
+
+          # 1) pull PreVizApp out of MainActivity into navigation/PreVizNavigation.kt
+          ma = open(f"{src}/MainActivity.kt").read()
+          m = re.search(r"\n@Composable\s*\nfun PreVizApp", ma)
+          assert m, "PreVizApp not found in MainActivity.kt"
+          head, tail = ma[:m.start()], ma[m.start():]
+          imports = "\n".join(l for l in head.splitlines() if l.startswith("import "))
+          open(f"{src}/PreVizNavigation.kt", "w").write("package com.previz.app\n\n" + imports + "\n\n" + tail.lstrip("\n"))
+          open(f"{src}/MainActivity.kt", "w").write(head.rstrip() + "\n")
+          MAP["PreVizNavigation.kt"] = ("navigation", None)
+
+          files = sorted(f for f in os.listdir(src) if f.endswith(".kt"))
+          unmapped = [f for f in files if f not in MAP and f not in STAY]
+          if unmapped: print("WARNING left in root (not mapped):", unmapped)
+
+          # 2) work out each file's new package and collect its top-level declarations
+          ANN = re.compile(r"^(?:@\w+(?:\([^)]*\))?\s+)+")
+          MOD = r"(?:(?:public|private|internal|protected|data|sealed|enum|open|abstract|inline|value|annotation|const|lateinit|operator|infix|tailrec|suspend|fun)\s+)*"
+          DECL = re.compile(r"^(" + MOD + r")(class|interface|object|typealias)\s+(\w+)")
+          FUN = re.compile(r"^(" + MOD + r")fun\s+(?:<[^>]*>\s*)?(?:[\w.<>?,\s]+?\.)?(\w+)\s*\(")
+          VAL = re.compile(r"^(" + MOD + r")(?:val|var)\s+(?:[\w.<>?,]+\.)?(\w+)\b")
+
+          def new_pkg(f):
+              if f in STAY: return ROOT_PKG
+              return ROOT_PKG + "." + MAP[f][0]
+
+          decl_by_file, public_names = {}, {}   # name -> {fq_pkg: kind}
+          for f in files + ["PreVizNavigation.kt"] if "PreVizNavigation.kt" not in files else files:
+              pass
+          files = sorted(f for f in os.listdir(src) if f.endswith(".kt"))
+          KWD = r"(?:(?:public|private|internal|protected|data|sealed|enum|open|abstract|inline|value|annotation|const|lateinit|operator|infix|tailrec|suspend|override|external)\s+)*"
+          RX = re.compile(r"\s*(?:@\w+(?:\([^)]*\))?\s*)*(" + KWD + r")(?:(class|interface|object|typealias)|(fun)(?:\s*<[^>]*>)?\s+(?:[\w.<>?,\s]+?\.)?|(val|var)\s+(?:[\w.<>?,]+\.)?)\s*(?:interface\s+)?(\w+)")
+          for f in files:
+              names, pub = set(), {}
+              depth = 0
+              for line in strip_code(open(f"{src}/{f}").read()).split("\n"):
+                  if depth == 0:
+                      mm = RX.match(line)
+                      if mm:
+                          mods, name = mm.group(1), mm.group(5)
+                          kind = "type" if mm.group(2) else ("fun" if mm.group(3) else "val")
+                          names.add(name)
+                          if "private" not in mods.split(): pub.setdefault(name, kind)
+                  depth += line.count("{") - line.count("}") + line.count("(") - line.count(")") + line.count("[") - line.count("]")
+              decl_by_file[f] = names
+              for n, k in pub.items(): public_names.setdefault(n, {})[new_pkg(f)] = k
+
+          # 3) rewrite every file: package line, explicit imports, auto-added imports
+          IMP = re.compile(r"^import\s+([\w.]+)(?:\s+as\s+(\w+))?\s*$", re.M)
+          first_level = {}   # top-level simple name -> package (for rewriting old explicit imports)
+          for n, d in public_names.items(): first_level[n] = sorted(d)[0]
+
+          report = []
+          for f in files:
+              p = f"{src}/{f}"
+              txt = open(p).read()
+              pk = new_pkg(f)
+              txt = re.sub(r"^package\s+[\w.]+", "package " + pk, txt, count=1, flags=re.M)
+              # rewrite old explicit imports of project symbols
+              def fix(mm):
+                  full = mm.group(1)
+                  if full.startswith(ROOT_PKG + "."):
+                      rest = full[len(ROOT_PKG) + 1:]
+                      top = rest.split(".")[0]
+                      if top in first_level: return mm.group(0).replace(full, first_level[top] + rest[len(top):])
+                  return mm.group(0)
+              txt = IMP.sub(fix, txt)
+              explicit = {(mm.group(2) or mm.group(1).split(".")[-1]) for mm in IMP.finditer(txt)}
+              body = strip_code("\n".join(l for l in txt.split("\n") if not l.startswith(("import ", "package "))))
+              used = set(re.findall(r"[A-Za-z_]\w*", body))
+              add = []
+              for name in sorted(used):
+                  if name not in public_names or name in decl_by_file[f] or name in explicit: continue
+                  pkgs = public_names[name]
+                  others = [q for q in pkgs if q != pk]
+                  if pk in pkgs and not others: continue          # same package, no import needed
+                  if pk in pkgs: continue                         # declared here and elsewhere: same-package wins
+                  kinds = {pkgs[q] for q in others}
+                  if len(others) > 1 and "type" in kinds: report.append(f"AMBIGUOUS type {name} in {others} used by {f}")
+                  for q in others: add.append(f"import {q}.{name}")
+              if re.search(r"\bR\.(?:drawable|string|xml|mipmap|raw|id|color|style|array|font)\b", body) and pk != ROOT_PKG and "R" not in explicit:
+                  add.append(f"import {ROOT_PKG}.R")
+              if re.search(r"\bBuildConfig\b", body) and pk != ROOT_PKG and "BuildConfig" not in explicit:
+                  add.append(f"import {ROOT_PKG}.BuildConfig")
+              if add:
+                  lines = txt.split("\n")
+                  idx = max([i for i, l in enumerate(lines) if l.startswith("import ")] or [next(i for i, l in enumerate(lines) if l.startswith("package"))])
+                  lines[idx + 1:idx + 1] = add
+                  txt = "\n".join(lines)
+              open(p, "w").write(txt)
+
+          # 4) move files
+          for f in files:
+              if f in STAY: continue
+              sub, rename = MAP[f]
+              dest_dir = f"{src}/{pkg_dir(sub)}"
+              os.makedirs(dest_dir, exist_ok=True)
+              shutil.move(f"{src}/{f}", f"{dest_dir}/{rename or f}")
+          print("\n".join(report) or "no ambiguities")
+          print("done")
+
+          # 5) README: replace the "Where things are" section with the new folder table
+          if len(sys.argv) > 2:
+              rp = os.path.join(sys.argv[2], "README.md")
+              if os.path.exists(rp):
+                  new = """## Where things are
+
+          The code is in `app/src/main/java/com/previz/app`, split into folders by job. `MainActivity` and `PreVizApplication` stay at the top.
+
+          | Folder | What is in it |
+          |---|---|
+          | `datamodel` | DataModel (Project, Panel, Layer, camera and audio data), LayerBlend, AppMode |
+          | `datasource` | Storage (ProjectStore, saved as projects.json), AppSettings, Workspace, Profile, Assets, Brushes, PackageIO, Google Drive sync (DriveAuth, DriveApi, DriveSync) |
+          | `helper` | DrawEngine, Filters, Transform, Exporters, Mp4Encoder, Mp4Exporter, PanelExport, AudioMixer, AudioTools, brush file readers (BrushFormats, BrushArchives, BrushFileImport), Permissions, CrashLog, Images |
+          | `navigation` | PreVizNavigation (the NavHost and its routes) |
+          | `screens` | HomeScreen, HomeSheets, EditorScreen, AnimaticScreen, ExportScreen, StructureScreen, ProfilePage, AppViewModel |
+          | `screens/components` | Reusable UI: timeline, canvas, brush and color panels, docks, menus, dialogs |
+          | `ui/theme` | Theme, StyleKit |
+          """
+                  t = open(rp).read()
+                  t2 = re.sub(r"## Where things are\n.*?(?=\n## )", lambda m: new, t, count=1, flags=re.S)
+                  open(rp, "w").write(t2)
+                  print("README updated" if t2 != t else "README section not found")
+          PYEOF
+          python3 "$RUNNER_TEMP/restructure.py" app/src/main/java/com/previz/app .
+
+      - name: Push the folders branch
+        run: |
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git checkout -b folders
+          git add -A
+          git commit -m "Move code into datamodel, datasource, helper, navigation, screens and ui.theme folders"
+          git push --force origin folders
