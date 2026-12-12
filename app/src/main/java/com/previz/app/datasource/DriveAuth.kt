@@ -43,6 +43,33 @@ object DriveAuth {
         }
     }
 
+    /** Forgets the Google account. Storyboards stay on this device. */
+    fun signOut(context: Context, onDone: () -> Unit) {
+        val app = context.applicationContext
+        val main = android.os.Handler(android.os.Looper.getMainLooper())
+        fun finish() {
+            setConnected(app, false)
+            setLastSync(app, 0L)
+            prefs(app).edit().remove("synced_stamps").remove("pending_deletes").apply()
+            onDone()
+        }
+        authorize(app) { r ->
+            if (r is Result.Token) Thread {
+                runCatching { com.google.android.gms.auth.GoogleAuthUtil.clearToken(app, r.value) }
+                runCatching {
+                    val c = java.net.URL("https://oauth2.googleapis.com/revoke?token=" + r.value).openConnection() as java.net.HttpURLConnection
+                    c.requestMethod = "POST"
+                    c.doOutput = true
+                    c.setRequestProperty("Content-Type", "application/x-www-form-urlencoded")
+                    c.outputStream.close()
+                    c.responseCode
+                    c.disconnect()
+                }
+                main.post { finish() }
+            }.start() else finish()
+        }
+    }
+
     private fun prefs(context: Context) = context.getSharedPreferences("sync", Context.MODE_PRIVATE)
     /** Bumped on every change below. Reading a value reads this too, so screens showing the connection or last sync update by themselves. */
     private val changes = androidx.compose.runtime.mutableIntStateOf(0)

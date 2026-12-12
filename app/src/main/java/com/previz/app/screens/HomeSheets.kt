@@ -1,5 +1,6 @@
 package com.previz.app.screens
 
+import androidx.compose.material.icons.filled.Logout
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.foundation.layout.statusBarsPadding
 import android.content.Intent
@@ -345,6 +346,21 @@ internal fun TileRow(icon: ImageVector, title: String, sub: String? = null, valu
     }
 }
 
+@Composable
+internal fun TileSwitchRow(icon: ImageVector, title: String, checked: Boolean, onChange: (Boolean) -> Unit) {
+    val pal = LocalPalette.current
+    Row(
+        Modifier.fillMaxWidth().clickable { onChange(!checked) }.padding(horizontal = 12.dp, vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Box(Modifier.size(36.dp).clip(RoundedCornerShape(10.dp)).background(pal.iconTile), contentAlignment = Alignment.Center) {
+            Icon(icon, null, tint = pal.icon, modifier = Modifier.size(19.dp))
+        }
+        Text(title, color = pal.text, fontSize = 14.sp, fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f).padding(start = 12.dp))
+        androidx.compose.material3.Switch(checked = checked, onCheckedChange = onChange, colors = com.previz.app.screens.components.appSwitchColors())
+    }
+}
+
 /** Which header button a sheet belongs to: "help" or "settings" (nested screens map to their parent). */
 fun sheetRoot(key: String?): String? {
     var k = key
@@ -569,31 +585,47 @@ internal fun DriveSyncPage(vm: AppViewModel) {
 
     val lastSync = DriveAuth.lastSync(context)
     val stamp = if (lastSync > 0L) android.text.format.DateUtils.getRelativeTimeSpanString(lastSync, System.currentTimeMillis(), android.text.format.DateUtils.MINUTE_IN_MILLIS).toString() else null
+    var confirmOut by remember { mutableStateOf(false) }
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        PalGroup {
-            PalRow(
+        TileGroup {
+            TileRow(
                 Icons.Filled.Sync,
                 when {
                     busy -> "Please wait"
                     DriveAuth.wasConnected(context) -> "Sync now"
                     else -> "Connect Google Drive"
                 },
-                hint = stamp?.let { "Last synced $it" },
-                enabled = !busy
-            ) { start() }
-            PalDivider()
-            PalSwitchRow(Icons.Filled.GraphicEq, "Include audio", withAudio) { withAudio = it; DriveAuth.setIncludeAudio(context, it) }
-            PalDivider()
-            PalSwitchRow(Icons.Filled.Autorenew, "Sync on launch", autoOn) { autoOn = it; DriveAuth.setAutoSync(context, it) }
+                sub = stamp?.let { "Last synced $it" },
+                chevron = false
+            ) { if (!busy) start() }
+            TileDivider()
+            TileSwitchRow(Icons.Filled.GraphicEq, "Include audio", withAudio) { withAudio = it; DriveAuth.setIncludeAudio(context, it) }
+            TileDivider()
+            TileSwitchRow(Icons.Filled.Autorenew, "Sync on launch", autoOn) { autoOn = it; DriveAuth.setAutoSync(context, it) }
         }
         PalNote(status)
         var how by remember { mutableStateOf(false) }
-        PalGroup {
-            PalRow(Icons.Filled.Info, "How sync works", hint = if (how) "Hide" else "Show") { how = !how }
+        TileGroup {
+            TileRow(Icons.Filled.Info, "How sync works", value = if (how) "Hide" else "Show", chevron = false) { how = !how }
         }
         if (how) {
             PalNote("Your storyboards are stored in a private app folder in your own Google Drive. Only you can access it, and it counts toward your Google storage.")
             PalNote("Changes sync automatically and the most recent edit is kept. If two devices edit the same storyboard, the earlier version is saved as a separate copy. Deleting a storyboard removes it from your other devices at their next sync.")
+        }
+        if (DriveAuth.wasConnected(context)) TileGroup {
+            TileRow(
+                Icons.Filled.Logout,
+                if (confirmOut) "Tap again to sign out" else "Sign out",
+                sub = "Your storyboards stay on this device",
+                chevron = false
+            ) {
+                if (busy) return@TileRow
+                if (!confirmOut) confirmOut = true else {
+                    busy = true
+                    status = "Signing out..."
+                    DriveAuth.signOut(context) { busy = false; confirmOut = false; status = "Signed out" }
+                }
+            }
         }
     }
 }
