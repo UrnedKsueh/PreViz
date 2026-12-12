@@ -35,6 +35,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.material3.Icon
+import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -129,7 +135,7 @@ fun HomeSheets(
     val scope = rememberCoroutineScope()
     val mode by vm.themeMode.collectAsState()
 
-    // Floating card that rises from just above the nav bar. The page behind is dimmed a little (see HomeScreen): tapping outside, the X in the bar or Back closes it.
+    // Bottom sheet that slides up from the screen edge. The page behind is dimmed a little (see HomeScreen): tapping outside, pulling the handle down or Back closes it.
     // The look follows Shapes and more in the editor: a compact card, a 16sp title with a Back arrow on sub pages,
     // and rounded list blocks with icon rows and hairlines.
     androidx.activity.compose.BackHandler(onBack = { val p = parents[screen]; if (p != null) onNavigate(p) else onClose() })
@@ -139,19 +145,31 @@ fun HomeSheets(
             Surface(
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
-                    .navigationBarsPadding()
-                    .padding(start = 8.dp, end = 8.dp, bottom = 100.dp)
                     .widthIn(max = 520.dp)
                     .fillMaxWidth()
                     .heightIn(max = (LocalConfiguration.current.screenHeightDp * 0.7f).dp)
                     .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = {}),
-                shape = RoundedCornerShape(14.dp),
+                shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
                 color = pal.card,
                 contentColor = pal.text,
                 shadowElevation = 16.dp,
                 border = androidx.compose.foundation.BorderStroke(1.dp, pal.outline)
             ) {
-        Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(start = 12.dp, end = 12.dp, top = 8.dp, bottom = 12.dp)) {
+        Column(Modifier.fillMaxWidth().navigationBarsPadding().verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, top = 0.dp, bottom = 16.dp)) {
+            // drag handle: pull it down to close the sheet
+            Box(
+                Modifier.fillMaxWidth().height(28.dp).pointerInput(Unit) {
+                    var total = 0f
+                    detectVerticalDragGestures(
+                        onDragStart = { total = 0f },
+                        onDragEnd = { if (total > 80f) onClose() },
+                        onVerticalDrag = { _, dy -> total += dy }
+                    )
+                },
+                contentAlignment = Alignment.Center
+            ) {
+                Box(Modifier.width(36.dp).height(4.dp).clip(CircleShape).background(pal.outline))
+            }
             // pages swap with a springy slide; the card grows and shrinks to the new page with a little bounce
             AnimatedContent(
                 targetState = screen,
@@ -193,22 +211,26 @@ fun HomeSheets(
                 }
                 "presets" -> PresetsForm(onPreset)
                 "help" -> Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    PalGroup {
-                        PalRow(Icons.Filled.Lightbulb, "Basic tips", chevron = true) { onNavigate("tips") }
-                        PalDivider()
-                        PalRow(Icons.AutoMirrored.Filled.HelpOutline, "FAQ", chevron = true) { onNavigate("faq") }
+                    TileGroup {
+                        TileRow(Icons.Filled.Lightbulb, "Basic tips", sub = "Drawing, timeline, and export") { onNavigate("tips") }
+                        TileDivider()
+                        TileRow(Icons.AutoMirrored.Filled.HelpOutline, "FAQ", sub = "Answers to common questions") { onNavigate("faq") }
                     }
-                    PalNote("Drawing, timeline and export basics, and answers to common questions.")
                 }
                 "tips" -> TipsContent()
                 "faq" -> FaqContent()
                 "settings" -> Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    PalGroup {
-                        PalRow(Icons.Filled.Contrast, "Theme", hint = when (mode) { ThemeMode.DARK -> "Dark"; ThemeMode.LIGHT -> "Light"; else -> "System" }, chevron = true) { onNavigate("theme") }
-                        PalDivider()
-                        PalRow(Icons.Filled.Delete, "Clean up", chevron = true) { onNavigate("cleanup") }
-                        PalDivider()
-                        PalRow(Icons.Filled.Info, "About PreViz", hint = appVersion(context), chevron = true) { onNavigate("about") }
+                    GroupLabel("Appearance")
+                    TileGroup {
+                        TileRow(Icons.Filled.Contrast, "Theme", value = when (mode) { ThemeMode.DARK -> "Dark"; ThemeMode.LIGHT -> "Light"; else -> "System" }) { onNavigate("theme") }
+                    }
+                    GroupLabel("Data")
+                    TileGroup {
+                        TileRow(Icons.Filled.Delete, "Clean up", sub = "Free up storage") { onNavigate("cleanup") }
+                    }
+                    GroupLabel("About")
+                    TileGroup {
+                        TileRow(Icons.Filled.Info, "About PreViz", value = appVersion(context)) { onNavigate("about") }
                     }
                 }
                 "theme" -> Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -277,7 +299,52 @@ fun HomeSheets(
     }
 }
 
-/** Which bottom-bar item a sheet belongs to: "create", "help" or "settings" (nested screens map to their parent). */
+@Composable
+private fun GroupLabel(text: String) {
+    val pal = LocalPalette.current
+    Text(text, color = pal.muted, fontSize = 12.sp, fontWeight = FontWeight.Medium, modifier = Modifier.padding(start = 6.dp, top = 6.dp))
+}
+
+@Composable
+private fun TileGroup(content: @Composable () -> Unit) {
+    val pal = LocalPalette.current
+    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(pal.cardAlt)) { content() }
+}
+
+@Composable
+private fun TileDivider() {
+    val pal = LocalPalette.current
+    Box(Modifier.fillMaxWidth().padding(start = 60.dp, end = 12.dp).height(1.dp).background(pal.outline.copy(alpha = 0.5f)))
+}
+
+/** One sheet row: an icon tile, a label with an optional one-line hint, an optional value chip and an arrow. */
+@Composable
+private fun TileRow(icon: ImageVector, title: String, sub: String? = null, value: String? = null, onClick: () -> Unit) {
+    val pal = LocalPalette.current
+    Row(
+        Modifier.fillMaxWidth()
+            .clickable(role = androidx.compose.ui.semantics.Role.Button, onClickLabel = title, onClick = onClick)
+            .padding(horizontal = 12.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Box(Modifier.size(36.dp).clip(RoundedCornerShape(10.dp)).background(pal.iconTile), contentAlignment = Alignment.Center) {
+            Icon(icon, null, tint = pal.icon, modifier = Modifier.size(19.dp))
+        }
+        Column(Modifier.weight(1f).padding(start = 12.dp)) {
+            Text(title, color = pal.text, fontSize = 14.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (sub != null) Text(sub, color = pal.muted, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+        if (value != null) {
+            Text(
+                value, color = pal.muted, fontSize = 12.sp, maxLines = 1,
+                modifier = Modifier.padding(start = 8.dp).clip(RoundedCornerShape(10.dp)).background(pal.chip).padding(horizontal = 9.dp, vertical = 3.dp)
+            )
+        }
+        Icon(Icons.Filled.ChevronRight, null, tint = pal.muted, modifier = Modifier.padding(start = 4.dp).size(18.dp))
+    }
+}
+
+/** Which header button a sheet belongs to: "help" or "settings" (nested screens map to their parent). */
 fun sheetRoot(key: String?): String? {
     var k = key
     while (k != null && parents[k] != null) k = parents[k]

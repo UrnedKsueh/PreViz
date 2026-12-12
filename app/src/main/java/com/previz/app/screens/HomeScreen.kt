@@ -221,6 +221,8 @@ fun HomeScreen(
     val resumePanelId = session?.takeIf { it.projectId == resumeProject?.id }?.panelId ?: ""
 
     val headerCount = projects.size
+    val openHelp: () -> Unit = { fabOpen = false; sheet = if (sheetRoot(sheet) == "help") null else "help" }
+    val openSettings: () -> Unit = { fabOpen = false; sheet = if (sheetRoot(sheet) == "settings") null else "settings" }
     val openProject: (String) -> Unit = onOpenProject
     val projectsSection: LazyListScope.() -> Unit = {
         projectSection(
@@ -267,7 +269,7 @@ fun HomeScreen(
     ) {
         if (dual) {
             Column(Modifier.fillMaxSize().statusBarsPadding()) {
-                HomeHeader(vm, headerCount, onHelp = { sheet = "help" }, onSettings = { sheet = "settings" }, onSync = { sheet = "sync" }, onProfile = { sheet = "profile" })
+                HomeHeader(vm, headerCount, active = sheetRoot(sheet), onHelp = openHelp, onSettings = openSettings, onSync = { sheet = "sync" }, onProfile = { sheet = "profile" })
                 Row(Modifier.weight(1f).fillMaxWidth()) {
                     LazyColumn(Modifier.weight(1.3f).fillMaxHeight(), contentPadding = PaddingValues(bottom = 120.dp)) { projectsSection() }
                     LazyColumn(Modifier.weight(1f).fillMaxHeight(), contentPadding = PaddingValues(bottom = 120.dp)) { modesSection() }
@@ -275,7 +277,7 @@ fun HomeScreen(
             }
         } else {
             LazyColumn(Modifier.fillMaxSize().statusBarsPadding(), contentPadding = PaddingValues(bottom = 120.dp)) {
-                item { HomeHeader(vm, headerCount, onHelp = { sheet = "help" }, onSettings = { sheet = "settings" }, onSync = { sheet = "sync" }, onProfile = { sheet = "profile" }) }
+                item { HomeHeader(vm, headerCount, active = sheetRoot(sheet), onHelp = openHelp, onSettings = openSettings, onSync = { sheet = "sync" }, onProfile = { sheet = "profile" }) }
                 projectsSection()
                 modesSection()
             }
@@ -291,12 +293,8 @@ fun HomeScreen(
         sheet?.let { lastSheet = it }
         AnimatedVisibility(
             visible = sheet != null,
-            enter = slideInVertically(spring(dampingRatio = 0.5f, stiffness = 300f)) { it / 2 } +
-                scaleIn(spring(dampingRatio = 0.5f, stiffness = 300f), initialScale = 0.85f, transformOrigin = TransformOrigin(0.5f, 1f)) +
-                fadeIn(tween(160)),
-            exit = slideOutVertically(tween(200)) { it / 3 } +
-                scaleOut(tween(200), targetScale = 0.9f, transformOrigin = TransformOrigin(0.5f, 1f)) +
-                fadeOut(tween(160))
+            enter = slideInVertically(spring(dampingRatio = 0.8f, stiffness = 380f)) { it } + fadeIn(tween(160)),
+            exit = slideOutVertically(tween(200)) { it } + fadeOut(tween(160))
         ) {
             val key = lastSheet
             HomeSheets(
@@ -322,16 +320,8 @@ fun HomeScreen(
                 }
             )
         }
-        val root = sheetRoot(sheet)
-        val barPlace = Modifier.align(Alignment.BottomCenter).navigationBarsPadding()
-        HomeNavBar(
-            barPlace,
-            active = root,
-            onLearn = { fabOpen = false; sheet = if (root == "help") null else "help" },
-            onBoards = { fabOpen = false; sheet = null },
-            onSettings = { fabOpen = false; sheet = if (root == "settings") null else "settings" }
-        )
-        // dims the page and the bar; tapping it or pressing Back closes the menu
+        val fabPlace = Modifier.align(Alignment.BottomEnd).navigationBarsPadding()
+        // dims the page; tapping it or pressing Back closes the menu
         val scrim by animateFloatAsState(if (fabOpen) 1f else 0f, tween(200), label = "scrim")
         if (scrim > 0.01f) {
             Box(
@@ -341,17 +331,25 @@ fun HomeScreen(
             )
         }
         androidx.activity.compose.BackHandler(enabled = fabOpen) { fabOpen = false }
-        NewMenu(
-            barPlace, open = fabOpen,
-            onToggle = { sheet = null; fabOpen = !fabOpen },
-            actions = listOf(
-                // top to bottom; the last one sits next to the button and pops up first
-                MenuAction(Icons.Filled.Folder, "Open file") { fabOpen = false; opener.launch(arrayOf("*/*")) },
-                MenuAction(Icons.Filled.GraphicEq, "From audio") { fabOpen = false; audioPicker.launch(arrayOf("audio/mpeg", "audio/wav", "audio/x-wav", "audio/*")) },
-                MenuAction(Icons.Filled.AddPhotoAlternate, "Import images") { fabOpen = false; imagePicker.launch(arrayOf("image/*")) },
-                MenuAction(Icons.Filled.Add, "Blank storyboard") { fabOpen = false; sheet = "presets" }
+        // the + button hides while a sheet is open so it never sits on top of it
+        AnimatedVisibility(
+            visible = sheet == null,
+            modifier = fabPlace,
+            enter = scaleIn(spring(dampingRatio = 0.6f, stiffness = 400f), initialScale = 0.6f) + fadeIn(tween(140)),
+            exit = scaleOut(tween(120), targetScale = 0.6f) + fadeOut(tween(100))
+        ) {
+            NewMenu(
+                Modifier, open = fabOpen,
+                onToggle = { sheet = null; fabOpen = !fabOpen },
+                actions = listOf(
+                    // top to bottom; the last one sits next to the button
+                    MenuAction(Icons.Filled.Folder, "Open file", "Open a project or PDF") { fabOpen = false; opener.launch(arrayOf("*/*")) },
+                    MenuAction(Icons.Filled.GraphicEq, "From audio", "Start from a sound track") { fabOpen = false; audioPicker.launch(arrayOf("audio/mpeg", "audio/wav", "audio/x-wav", "audio/*")) },
+                    MenuAction(Icons.Filled.AddPhotoAlternate, "Import images", "Turn photos into panels") { fabOpen = false; imagePicker.launch(arrayOf("image/*")) },
+                    MenuAction(Icons.Filled.Add, "Blank storyboard", "Pick a preset and draw", primary = true) { fabOpen = false; sheet = "presets" }
+                )
             )
-        )
+        }
     }
 
     val doomed = deleting
@@ -376,7 +374,7 @@ fun HomeScreen(
 }
 
 @Composable
-private fun HomeHeader(vm: AppViewModel, count: Int, onHelp: () -> Unit, onSettings: () -> Unit, onSync: () -> Unit, onProfile: () -> Unit) {
+private fun HomeHeader(vm: AppViewModel, count: Int, active: String?, onHelp: () -> Unit, onSettings: () -> Unit, onSync: () -> Unit, onProfile: () -> Unit) {
     val pal = LocalPalette.current
     Row(Modifier.fillMaxWidth().padding(start = 18.dp, end = 18.dp, top = 14.dp).appear(0), verticalAlignment = Alignment.CenterVertically) {
         Image(
@@ -387,9 +385,13 @@ private fun HomeHeader(vm: AppViewModel, count: Int, onHelp: () -> Unit, onSetti
             Text("PreViz", fontSize = 28.sp, fontWeight = FontWeight.Bold, color = pal.text)
             Text(
                 if (count == 0) "Storyboard animatics" else if (count == 1) "1 storyboard" else "$count storyboards",
-                fontSize = 13.sp, color = pal.muted
+                fontSize = 13.sp, color = pal.muted, maxLines = 1, overflow = TextOverflow.Ellipsis
             )
         }
+        HeaderButton(Icons.Filled.Lightbulb, "Learn", active == "help", onHelp)
+        Spacer(Modifier.width(8.dp))
+        HeaderButton(Icons.Filled.Settings, "Settings", active == "settings", onSettings)
+        Spacer(Modifier.width(10.dp))
         // one button for profile and cloud sync: a small cloud on the corner shows when Google Drive is connected
         val synced = DriveAuth.wasConnected(LocalContext.current)
         Box(Modifier.size(44.dp)) {
@@ -433,115 +435,97 @@ private fun Modifier.pressable(onClick: () -> Unit): Modifier {
         .clickable(interactionSource = source, indication = LocalIndication.current, onClick = onClick)
 }
 
-/** The floating Learn / Boards / Settings pill. It stops short of the right edge so the New button can sit beside it. */
+/** Round header button for Learn and Settings, lit blue while its sheet is open. */
 @Composable
-private fun HomeNavBar(
-    modifier: Modifier, active: String?,
-    onLearn: () -> Unit, onBoards: () -> Unit, onSettings: () -> Unit
-) {
-    val rise = remember { Animatable(0f) }
-    LaunchedEffect(Unit) { rise.animateTo(1f, spring(dampingRatio = 0.55f, stiffness = 300f)) }
-    Row(
-        modifier
-            .graphicsLayer { alpha = rise.value.coerceIn(0f, 1f); translationY = (1f - rise.value) * 24.dp.toPx() }
-            .padding(horizontal = 20.dp, vertical = 12.dp)
-            .widthIn(max = 520.dp).fillMaxWidth()
-            .padding(end = NewButtonSize + 12.dp)
-            .height(NewButtonSize)
-            .homeCard(CircleShape).padding(horizontal = 6.dp)
-    ) {
-        NavItem(Icons.Filled.Lightbulb, "Learn", active == "help", Modifier.weight(1f), onLearn)
-        NavItem(Icons.Filled.GridView, "Boards", active == null, Modifier.weight(1f), onBoards)
-        NavItem(Icons.Filled.Settings, "Settings", active == "settings", Modifier.weight(1f), onSettings)
-    }
-}
-
-@Composable
-private fun NavItem(icon: ImageVector, label: String, on: Boolean, modifier: Modifier, onClick: () -> Unit) {
+private fun HeaderButton(icon: ImageVector, label: String, on: Boolean, onClick: () -> Unit) {
     val pal = LocalPalette.current
-    val tint by animateColorAsState(if (on) Blue else pal.muted, label = "navTint")
-    // the icon pops when it becomes the chosen one
-    val pop = remember { Animatable(1f) }
-    LaunchedEffect(on) {
-        if (on) { pop.snapTo(0.7f); pop.animateTo(1f, spring(dampingRatio = 0.35f, stiffness = 380f)) }
-    }
-    Column(
-        modifier.fillMaxHeight().clip(CircleShape).pressable(onClick),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
-    ) {
-        Icon(icon, label, tint = tint, modifier = Modifier.size(26.dp).graphicsLayer { scaleX = pop.value; scaleY = pop.value })
-        Spacer(Modifier.height(4.dp))
-        Text(label, color = tint, fontSize = 13.sp, fontWeight = if (on) FontWeight.Bold else FontWeight.Medium, maxLines = 1)
+    val tint by animateColorAsState(if (on) Blue else pal.icon, label = "headerTint")
+    Box(Modifier.size(38.dp).pressable(onClick).homeCard(CircleShape), contentAlignment = Alignment.Center) {
+        Icon(icon, label, tint = tint, modifier = Modifier.size(20.dp))
     }
 }
 
-private val NewButtonSize = 72.dp
+private val NewButtonSize = 64.dp
 
-private class MenuAction(val icon: ImageVector, val label: String, val onClick: () -> Unit)
+private class MenuAction(
+    val icon: ImageVector,
+    val label: String,
+    val hint: String,
+    val primary: Boolean = false,
+    val onClick: () -> Unit
+)
 
 /**
- * The New button and the action pills that pop out above it. The + turns into an X, the pills spring up one after
- * another starting with the one next to the button and drop away in the opposite order.
+ * The New button and the card that pops out above it. The + turns into an X and the card springs up from the
+ * button. Each row is an icon tile, a label and a one-line hint, and the row next to the button is the main action.
  */
 @Composable
 private fun NewMenu(modifier: Modifier, open: Boolean, onToggle: () -> Unit, actions: List<MenuAction>) {
     val pal = LocalPalette.current
-    val isMono = Style.current == UiStyle.MONO
     val rotation by animateFloatAsState(if (open) 135f else 0f, spring(dampingRatio = 0.6f, stiffness = 400f), label = "fabTurn")
-    val fabColor by animateColorAsState(if (open) (if (isMono) Color(0xFFE0E0E0) else Color(0xFFB9C3FF)) else Blue, label = "fabColor")
-    val fabIcon by animateColorAsState(if (open) Color(0xFF1A1F4D) else Color.White, label = "fabIcon")
-    val pillColor = if (isMono) pal.cardAlt else if (pal.dark) Color(0xFF2D3F7B) else Color(0xFFDCE1FF)
-    val pillText = if (isMono) pal.text else if (pal.dark) Color(0xFFDDE1FF) else Color(0xFF1A237E)
+    val t = remember { Animatable(0f) }
+    LaunchedEffect(open) {
+        if (open) t.animateTo(1f, spring(dampingRatio = 0.6f, stiffness = 380f)) else t.animateTo(0f, tween(130))
+    }
 
     Column(
-        modifier.padding(horizontal = 20.dp, vertical = 12.dp).widthIn(max = 520.dp).fillMaxWidth(),
+        modifier.padding(horizontal = 20.dp, vertical = 16.dp),
         horizontalAlignment = Alignment.End,
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        actions.forEachIndexed { i, action ->
-            val fromButton = actions.size - 1 - i   // 0 = nearest the button
-            val t = remember { Animatable(0f) }
-            LaunchedEffect(open) {
-                if (open) {
-                    delay(fromButton * 45L)
-                    t.animateTo(1f, spring(dampingRatio = 0.55f, stiffness = 380f))
-                } else {
-                    delay(i * 25L)
-                    t.animateTo(0f, tween(130))
-                }
-            }
-            if (t.value > 0.01f) {
-                val source = remember { MutableInteractionSource() }
-                Row(
-                    Modifier
-                        .graphicsLayer {
-                            alpha = t.value.coerceIn(0f, 1f)
-                            translationY = (1f - t.value) * 56.dp.toPx()
-                            val sc = 0.6f + 0.4f * t.value
-                            scaleX = sc; scaleY = sc
-                            transformOrigin = TransformOrigin(1f, 1f)
-                        }
-                        .height(60.dp)
-                        .clip(CircleShape).background(pillColor)
-                        .clickable(interactionSource = source, indication = LocalIndication.current, enabled = open, onClick = action.onClick)
-                        .padding(start = 22.dp, end = 28.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Icon(action.icon, null, tint = pillText, modifier = Modifier.size(24.dp))
-                    Spacer(Modifier.width(14.dp))
-                    Text(action.label, color = pillText, fontSize = 16.sp, fontWeight = FontWeight.Medium, maxLines = 1)
+        if (t.value > 0.01f) {
+            Column(
+                Modifier
+                    .graphicsLayer {
+                        alpha = t.value.coerceIn(0f, 1f)
+                        translationY = (1f - t.value) * 32.dp.toPx()
+                        val sc = 0.85f + 0.15f * t.value
+                        scaleX = sc; scaleY = sc
+                        transformOrigin = TransformOrigin(1f, 1f)
+                    }
+                    .width(264.dp)
+                    .homeCard(RoundedCornerShape(20.dp))
+                    .padding(6.dp)
+            ) {
+                actions.forEachIndexed { i, action ->
+                    if (i > 0) Box(
+                        Modifier.fillMaxWidth().padding(start = 60.dp, end = 10.dp).height(1.dp)
+                            .background(pal.outline.copy(alpha = 0.5f))
+                    )
+                    MenuRow(action, enabled = open)
                 }
             }
         }
         Box(
-            Modifier.size(NewButtonSize).clip(CircleShape).background(fabColor).pressable(onToggle),
+            Modifier.size(NewButtonSize).clip(CircleShape).background(Blue).pressable(onToggle),
             contentAlignment = Alignment.Center
         ) {
             Icon(
-                Icons.Filled.Add, if (open) "Close menu" else "New storyboard", tint = fabIcon,
-                modifier = Modifier.size(32.dp).graphicsLayer { rotationZ = rotation }
+                Icons.Filled.Add, if (open) "Close menu" else "New storyboard", tint = Color.White,
+                modifier = Modifier.size(30.dp).graphicsLayer { rotationZ = rotation }
             )
+        }
+    }
+}
+
+@Composable
+private fun MenuRow(action: MenuAction, enabled: Boolean) {
+    val pal = LocalPalette.current
+    Row(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp))
+            .clickable(enabled = enabled, onClickLabel = action.label, onClick = action.onClick)
+            .padding(horizontal = 10.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Box(
+            Modifier.size(38.dp).clip(RoundedCornerShape(11.dp)).background(if (action.primary) Blue else pal.iconTile),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(action.icon, null, tint = if (action.primary) Color.White else pal.icon, modifier = Modifier.size(20.dp))
+        }
+        Column(Modifier.padding(start = 12.dp)) {
+            Text(action.label, color = pal.text, fontSize = 15.sp, fontWeight = FontWeight.Medium, maxLines = 1)
+            Text(action.hint, color = pal.muted, fontSize = 12.sp, maxLines = 1)
         }
     }
 }
