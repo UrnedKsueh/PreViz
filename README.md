@@ -66,17 +66,17 @@ Building on the phone itself also works: install an on-device Android IDE, insta
 
 ## Where things are
 
-Everything is in `app/src/main/java/com/previz/app`.
+The code is in `app/src/main/java/com/previz/app`, split into folders by job. `MainActivity` and `PreVizApplication` stay at the top.
 
-| Area | Files |
+| Folder | What is in it |
 |---|---|
-| Home and profile | HomeScreen, HomeSheets, Profile, ProfilePage, ProfilePhotoEditor |
-| Editor | EditorScreen, EditorChrome, AnimaticChrome, DrawCanvas, LayoutCanvas |
-| Drawing engine | DrawEngine, Blend, Filters, Transform, Brushes, BrushStudio, BrushPanel |
-| Timeline and sound | TimelinePanel, AnimaticScreen, InlinePlayback, AudioBrowser, AudioTools, AudioMixer |
-| Export and files | ExportScreen, Exporters, PanelExport, Mp4Exporter, Mp4Encoder, PackageIO |
-| Cloud sync | DriveAuth, DriveApi, DriveSync |
-| Look and feel | Theme, StyleKit, ListKit, ColorStudio |
+| `datamodel` | DataModel (Project, Panel, Layer, camera and audio data), LayerBlend, AppMode |
+| `datasource` | Storage (ProjectStore, saved as projects.json), AppSettings, Workspace, Profile, Assets, Brushes, PackageIO, Google Drive sync (DriveAuth, DriveApi, DriveSync) |
+| `helper` | DrawEngine, Filters, Transform, Exporters, Mp4Encoder, Mp4Exporter, PanelExport, AudioMixer, AudioTools, brush file readers (BrushFormats, BrushArchives, BrushFileImport), Permissions, CrashLog, Images |
+| `navigation` | PreVizNavigation (the NavHost and its routes) |
+| `screens` | HomeScreen, HomeSheets, EditorScreen, AnimaticScreen, ExportScreen, StructureScreen, ProfilePage, AppViewModel |
+| `screens/components` | Reusable UI: timeline, canvas, brush and color panels, docks, menus, dialogs |
+| `ui/theme` | Theme, StyleKit |
 
 ## Not done yet
 
