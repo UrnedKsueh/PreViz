@@ -1,5 +1,6 @@
 package com.previz.app.screens
 
+import androidx.compose.foundation.layout.statusBarsPadding
 import android.content.Intent
 import android.widget.Toast
 import androidx.compose.animation.core.tween
@@ -141,20 +142,24 @@ fun HomeSheets(
     Box(
         Modifier.fillMaxSize().clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onClose)
     ) {
+            // Help and Settings float under their header buttons, the rest stay as bottom sheets
+            val floating = sheetRoot(screen).let { it == "help" || it == "settings" }
             Surface(
                 modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .widthIn(max = 520.dp)
+                    .align(if (floating) Alignment.TopEnd else Alignment.BottomCenter)
+                    .then(if (floating) Modifier.statusBarsPadding().padding(start = 16.dp, end = 16.dp, top = 76.dp) else Modifier)
+                    .widthIn(max = if (floating) 360.dp else 520.dp)
                     .fillMaxWidth()
                     .heightIn(max = (LocalConfiguration.current.screenHeightDp * 0.7f).dp)
                     .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = {}),
-                shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
+                shape = if (floating) RoundedCornerShape(24.dp) else RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
                 color = pal.card,
                 contentColor = pal.text,
                 shadowElevation = 16.dp,
                 border = androidx.compose.foundation.BorderStroke(1.dp, pal.outline)
             ) {
-        Column(Modifier.fillMaxWidth().navigationBarsPadding().verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, top = 0.dp, bottom = 16.dp)) {
+        Column(Modifier.fillMaxWidth().then(if (floating) Modifier else Modifier.navigationBarsPadding()).verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, top = 0.dp, bottom = 16.dp)) {
+            if (floating) Spacer(Modifier.height(16.dp)) else {
             // drag handle: pull it down to close the sheet
             Box(
                 Modifier.fillMaxWidth().height(28.dp).pointerInput(Unit) {
@@ -168,6 +173,7 @@ fun HomeSheets(
                 contentAlignment = Alignment.Center
             ) {
                 Box(Modifier.width(36.dp).height(4.dp).clip(CircleShape).background(pal.outline))
+            }
             }
             // pages swap with a springy slide; the card grows and shrinks to the new page with a little bounce
             AnimatedContent(
@@ -269,13 +275,6 @@ fun HomeSheets(
                     PalNote("Cache holds thumbnails and temporary renders. Replay holds playback history and previews.")
                 }
                 "sync" -> DriveSyncPage(vm)
-                "profile" -> {
-                    // the cloud sync page lives under the profile now: your name, photo and sync in one place
-                    ProfilePage(vm, showSyncCard = false) { }
-                    Spacer(Modifier.height(16.dp))
-                    Text("Cloud sync", color = pal.text, fontSize = 16.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(bottom = 8.dp))
-                    DriveSyncPage(vm)
-                }
                 "about" -> Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Column(Modifier.fillMaxWidth().padding(top = 4.dp, bottom = 4.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                         Image(
@@ -517,7 +516,7 @@ private fun StyleCard(style: UiStyle, selected: Boolean, modifier: Modifier, onC
 
 /** Cloud sync page. Signs in to Google, then syncs every project with the hidden Drive folder. */
 @Composable
-private fun DriveSyncPage(vm: AppViewModel) {
+internal fun DriveSyncPage(vm: AppViewModel) {
     val pal = LocalPalette.current
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -585,7 +584,13 @@ private fun DriveSyncPage(vm: AppViewModel) {
             PalSwitchRow(Icons.Filled.Autorenew, "Sync on launch", autoOn) { autoOn = it; DriveAuth.setAutoSync(context, it) }
         }
         PalNote(status)
-        PalNote("Your storyboards are stored in a private app folder in your own Google Drive. Only you can access it, and it counts toward your Google storage.")
-        PalNote("Changes sync automatically and the most recent edit is kept. If two devices edit the same storyboard, the earlier version is saved as a separate copy. Deleting a storyboard removes it from your other devices at their next sync.")
+        var how by remember { mutableStateOf(false) }
+        PalGroup {
+            PalRow(Icons.Filled.Info, "How sync works", hint = if (how) "Hide" else "Show") { how = !how }
+        }
+        if (how) {
+            PalNote("Your storyboards are stored in a private app folder in your own Google Drive. Only you can access it, and it counts toward your Google storage.")
+            PalNote("Changes sync automatically and the most recent edit is kept. If two devices edit the same storyboard, the earlier version is saved as a separate copy. Deleting a storyboard removes it from your other devices at their next sync.")
+        }
     }
 }

@@ -61,6 +61,7 @@ import com.previz.app.helper.DrawSession
 import com.previz.app.datamodel.Layer
 import com.previz.app.datamodel.LayerBlend
 import com.previz.app.ui.theme.Muted
+import com.previz.app.ui.theme.LocalPalette
 import com.previz.app.ui.theme.OutlineLine
 import com.previz.app.datamodel.Panel
 import com.previz.app.ui.theme.PillBase
@@ -117,10 +118,16 @@ fun AppSlider(value: Float, onChange: (Float) -> Unit, range: ClosedFloatingPoin
 
 /** The one switch look used everywhere. */
 @Composable
-fun appSwitchColors() = SwitchDefaults.colors(
-    checkedThumbColor = Color.White, checkedTrackColor = Blue, checkedBorderColor = Color.Transparent,
-    uncheckedThumbColor = Muted, uncheckedTrackColor = Surface3, uncheckedBorderColor = Color.Transparent
-)
+fun appSwitchColors(): androidx.compose.material3.SwitchColors {
+    // the off state gets its own visible track and outline, so the switch never looks like a lone dot on the card
+    val dark = LocalPalette.current.dark
+    return SwitchDefaults.colors(
+        checkedThumbColor = Color.White, checkedTrackColor = Blue, checkedBorderColor = Color.Transparent,
+        uncheckedThumbColor = if (dark) Color(0xFFB4B6C4) else Color(0xFF7C7F92),
+        uncheckedTrackColor = if (dark) Color(0xFF2E2F38) else Color(0xFFDADCEA),
+        uncheckedBorderColor = if (dark) Color(0xFF55576A) else Color(0xFFA9ACBF)
+    )
+}
 
 /** Label on the left, the current value in a small chip on the right, the slider below. */
 @Composable
@@ -151,10 +158,7 @@ fun ToggleRow(label: String, checked: Boolean, onChange: (Boolean) -> Unit) {
         Text(label, fontSize = 14.sp, color = Color.White, modifier = Modifier.weight(1f).padding(end = 12.dp))
         Switch(
             checked = checked, onCheckedChange = onChange,
-            colors = SwitchDefaults.colors(
-                checkedThumbColor = Color.White, checkedTrackColor = Blue, checkedBorderColor = Color.Transparent,
-                uncheckedThumbColor = Muted, uncheckedTrackColor = Surface3, uncheckedBorderColor = Color.Transparent
-            )
+            colors = appSwitchColors()
         )
     }
 }

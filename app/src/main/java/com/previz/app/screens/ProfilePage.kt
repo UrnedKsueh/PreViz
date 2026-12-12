@@ -1,5 +1,17 @@
 package com.previz.app.screens
 
+import androidx.compose.material.icons.filled.CalendarToday
+import androidx.compose.material.icons.filled.Schedule
+import androidx.compose.material.icons.filled.Image
+import androidx.compose.material.icons.filled.GridView
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.fillMaxSize
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -64,7 +76,7 @@ import com.previz.app.datamodel.seconds
 
 @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
-fun ProfilePage(vm: AppViewModel, showSyncCard: Boolean = true, onOpenSync: () -> Unit) {
+fun ProfilePage(vm: AppViewModel, onBack: () -> Unit, onOpenProject: (String) -> Unit) {
     val pal = LocalPalette.current
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -73,12 +85,6 @@ fun ProfilePage(vm: AppViewModel, showSyncCard: Boolean = true, onOpenSync: () -
     var name by remember(profile.updatedAt) { mutableStateOf(profile.name) }
     var bio by remember(profile.updatedAt) { mutableStateOf(profile.bio) }
     var editing by remember { mutableStateOf(false) }
-    val bring = remember { androidx.compose.foundation.relocation.BringIntoViewRequester() }
-    androidx.compose.runtime.LaunchedEffect(editing) {
-        // the fields open below the fold, so scroll the card to show them
-        if (editing) { kotlinx.coroutines.delay(150); bring.bringIntoView() }
-    }
-
     var photoSrc by remember { mutableStateOf<android.graphics.Bitmap?>(null) }
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
         if (uri != null) scope.launch {
@@ -104,99 +110,86 @@ fun ProfilePage(vm: AppViewModel, showSyncCard: Boolean = true, onOpenSync: () -
     val changed = name.trim() != profile.name || bio.trim() != profile.bio
     val recent = remember(projects) { projects.sortedByDescending { it.updatedAt }.take(5) }
 
-    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    Column(
+        Modifier.fillMaxSize().background(pal.bg).statusBarsPadding().navigationBarsPadding().imePadding()
+            .verticalScroll(rememberScrollState()).padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            RoundButton(Icons.AutoMirrored.Filled.ArrowBack, "Back", false, onBack)
+            Text("Profile", color = pal.text, fontSize = 20.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f).padding(start = 12.dp))
+            RoundButton(Icons.Filled.Edit, "Edit profile", editing) { editing = !editing }
+        }
         Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-            Box {
-                ProfileAvatar(vm, 104.dp, Modifier.border(2.dp, pal.outline, CircleShape).clickable { picker.launch("image/*") })
-                Box(
-                    Modifier.align(Alignment.BottomEnd).size(28.dp).clip(CircleShape).background(pal.cardAlt)
-                        .border(1.dp, pal.outline, CircleShape).clickable { picker.launch("image/*") },
-                    contentAlignment = Alignment.Center
-                ) { Icon(Icons.Filled.PhotoCamera, "Change photo", tint = pal.text, modifier = Modifier.size(15.dp)) }
-            }
-            Text(
-                if (profile.name.isBlank()) "Add your name" else profile.name,
-                color = pal.text, fontSize = 22.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 12.dp)
-            )
-            if (profile.bio.isNotBlank()) Text(
-                profile.bio, color = pal.muted, fontSize = 14.sp, lineHeight = 20.sp,
-                textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.padding(top = 4.dp, start = 8.dp, end = 8.dp)
-            )
-        }
-
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            StatCard("Storyboards", projects.size.toString(), Modifier.weight(1f))
-            StatCard("Shots", shots.toString(), Modifier.weight(1f))
-        }
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            StatCard("Total runtime", runtime, Modifier.weight(1f))
-            StatCard("Days active", activeDays.toString(), Modifier.weight(1f))
-        }
-
-        if (recent.isNotEmpty()) {
-            PalDivider()
-            Text("Recent storyboards", color = pal.text, fontSize = 16.sp, fontWeight = FontWeight.Bold)
-            Column(Modifier.fillMaxWidth()) {
-                recent.forEachIndexed { i, p ->
-                    if (i > 0) PalDivider()
-                    Row(Modifier.fillMaxWidth().height(44.dp).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Text(p.name, color = pal.text, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-                        Text(clock(p.totalFrames, p.fps), color = pal.muted, fontSize = 13.sp, modifier = Modifier.padding(start = 12.dp))
-                    }
+            Box(Modifier.clickable { picker.launch("image/*") }) {
+                ProfileAvatar(vm, 112.dp, Modifier)
+                Box(Modifier.align(Alignment.BottomEnd).size(32.dp).clip(CircleShape).background(Blue), contentAlignment = Alignment.Center) {
+                    Icon(Icons.Filled.PhotoCamera, "Change photo", tint = Color.White, modifier = Modifier.size(17.dp))
                 }
             }
+            Text(profile.name.ifBlank { "Your name" }, color = pal.text, fontSize = 22.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 12.dp))
+            Text(profile.bio.ifBlank { "Add a short bio" }, color = pal.muted, fontSize = 14.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+            val chip = if (connected) Color(0xFF2FBF71) else pal.muted
+            Text(
+                if (connected) "\u25CF  Connected to Google Drive" else "\u25CF  Not connected", color = chip, fontSize = 12.sp,
+                modifier = Modifier.padding(top = 10.dp).clip(CircleShape).background(chip.copy(alpha = 0.15f)).padding(horizontal = 12.dp, vertical = 6.dp)
+            )
         }
-
-        Box(Modifier.bringIntoViewRequester(bring)) { PalGroup {
-            PalRow(Icons.Filled.Edit, "Edit profile", hint = if (editing) "Editing" else null, on = editing) { editing = !editing }
-            if (editing) {
-                PalDivider()
-                PalRow(Icons.Filled.PhotoCamera, if (profile.hasPhoto) "Change photo" else "Add photo") { picker.launch("image/*") }
+        if (editing) {
+            EditField("Name", name, "Your name", singleLine = true) { name = it.take(40) }
+            EditField("Bio", bio, "Short bio", counter = "${bio.length}/${ProfileStore.BIO_MAX}") { bio = it.take(ProfileStore.BIO_MAX) }
+            PalGroup {
+                PalRow(Icons.Filled.Check, "Save changes") { vm.setProfileDetails(name, bio); editing = false }
                 if (profile.hasPhoto) {
                     PalDivider()
                     PalRow(Icons.Filled.Delete, "Remove photo") { vm.removeProfilePhoto() }
                 }
-                Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    EditField("Name", name, "Your name", singleLine = true) { name = it.take(40) }
-                    EditField("Bio", bio, "Short bio", counter = "${bio.length}/${ProfileStore.BIO_MAX}") { bio = it.take(ProfileStore.BIO_MAX) }
-                    Box(
-                        Modifier.fillMaxWidth().height(40.dp).clip(RoundedCornerShape(10.dp))
-                            .background(if (changed) Blue else pal.text.copy(alpha = 0.08f))
-                            .clickable(enabled = changed) { vm.setProfileDetails(name, bio) },
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Icon(Icons.Filled.Check, null, tint = if (changed) Color.White else pal.muted, modifier = Modifier.size(18.dp))
-                            Text("Save changes", color = if (changed) Color.White else pal.muted, fontSize = 13.sp, fontWeight = FontWeight.Bold)
-                        }
-                    }
-                }
             }
-        } }
-
-        if (showSyncCard) {
-            val body = when {
-                !connected -> "Connect Google Drive to use this profile on your other devices."
-                last > 0L -> "Your name, photo and bio sync with your account. Last synced " +
-                    android.text.format.DateUtils.getRelativeTimeSpanString(last, System.currentTimeMillis(), android.text.format.DateUtils.MINUTE_IN_MILLIS) + "."
-                else -> "Your name, photo and bio sync with your account. Sync once to send them."
-            }
-            PalGroup {
-                PalRow(Icons.Filled.Sync, if (connected) "Open cloud sync" else "Connect Google Drive", chevron = true) { onOpenSync() }
-            }
-            PalNote(body)
         }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            StatCard(Icons.Filled.GridView, "Storyboards", projects.size.toString(), Modifier.weight(1f))
+            StatCard(Icons.Filled.Image, "Shots", shots.toString(), Modifier.weight(1f))
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            StatCard(Icons.Filled.Schedule, "Total runtime", runtime, Modifier.weight(1f))
+            StatCard(Icons.Filled.CalendarToday, "Days active", activeDays.toString(), Modifier.weight(1f))
+        }
+        if (recent.isNotEmpty()) Text("Recent storyboards", color = pal.text, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+        recent.forEach { p ->
+            Row(
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(pal.cardAlt).clickable { onOpenProject(p.id) }.padding(10.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                ProjectCover(p, Modifier.size(56.dp, 40.dp).clip(RoundedCornerShape(8.dp)))
+                Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
+                    Text(p.name, color = pal.text, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(java.text.DateFormat.getDateInstance().format(java.util.Date(p.updatedAt)), color = pal.muted, fontSize = 12.sp)
+                }
+                Text(clock(p.totalFrames, p.fps), color = pal.muted, fontSize = 12.sp)
+            }
+        }
+        Text("Cloud sync", color = pal.text, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+        DriveSyncPage(vm)
     }
 }
 
 @Composable
-private fun StatCard(label: String, value: String, modifier: Modifier) {
+private fun RoundButton(icon: ImageVector, description: String, on: Boolean, onClick: () -> Unit) {
+    val pal = LocalPalette.current
+    Box(Modifier.size(42.dp).clip(CircleShape).background(if (on) Blue else pal.cardAlt).clickable(onClick = onClick), contentAlignment = Alignment.Center) {
+        Icon(icon, description, tint = if (on) Color.White else pal.text, modifier = Modifier.size(20.dp))
+    }
+}
+
+@Composable
+private fun StatCard(icon: ImageVector, label: String, value: String, modifier: Modifier) {
     val pal = LocalPalette.current
     Column(
         modifier.clip(RoundedCornerShape(12.dp)).background(pal.cardAlt).padding(horizontal = 12.dp, vertical = 10.dp)
     ) {
+        Icon(icon, null, tint = Blue, modifier = Modifier.padding(bottom = 8.dp).size(22.dp))
+        Text(value, color = pal.text, fontSize = 26.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 2.dp))
         Text(label, color = pal.muted, fontSize = 11.sp, maxLines = 1)
-        Text(value, color = pal.text, fontSize = 22.sp, fontWeight = FontWeight.Medium, modifier = Modifier.padding(top = 2.dp))
     }
 }
 
