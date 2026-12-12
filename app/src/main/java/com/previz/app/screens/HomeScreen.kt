@@ -56,6 +56,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Menu
+import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.automirrored.filled.ViewList
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Delete
@@ -145,7 +146,8 @@ import com.previz.app.R
 fun HomeScreen(
     vm: AppViewModel,
     onOpenProject: (String) -> Unit,
-    onOpenPanel: (String, String) -> Unit
+    onOpenPanel: (String, String) -> Unit,
+    onProfile: () -> Unit
 ) {
     FreeOrientation()
     val dual = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
@@ -269,7 +271,7 @@ fun HomeScreen(
     ) {
         if (dual) {
             Column(Modifier.fillMaxSize().statusBarsPadding()) {
-                HomeHeader(vm, headerCount, active = sheetRoot(sheet), onHelp = openHelp, onSettings = openSettings, onSync = { sheet = "sync" }, onProfile = { sheet = "profile" })
+                HomeHeader(vm, headerCount, active = sheetRoot(sheet), onHelp = openHelp, onSettings = openSettings, onSync = { sheet = "sync" }, onProfile = onProfile)
                 Row(Modifier.weight(1f).fillMaxWidth()) {
                     LazyColumn(Modifier.weight(1.3f).fillMaxHeight(), contentPadding = PaddingValues(bottom = 120.dp)) { projectsSection() }
                     LazyColumn(Modifier.weight(1f).fillMaxHeight(), contentPadding = PaddingValues(bottom = 120.dp)) { modesSection() }
@@ -277,7 +279,7 @@ fun HomeScreen(
             }
         } else {
             LazyColumn(Modifier.fillMaxSize().statusBarsPadding(), contentPadding = PaddingValues(bottom = 120.dp)) {
-                item { HomeHeader(vm, headerCount, active = sheetRoot(sheet), onHelp = openHelp, onSettings = openSettings, onSync = { sheet = "sync" }, onProfile = { sheet = "profile" }) }
+                item { HomeHeader(vm, headerCount, active = sheetRoot(sheet), onHelp = openHelp, onSettings = openSettings, onSync = { sheet = "sync" }, onProfile = onProfile) }
                 projectsSection()
                 modesSection()
             }
@@ -293,8 +295,12 @@ fun HomeScreen(
         sheet?.let { lastSheet = it }
         AnimatedVisibility(
             visible = sheet != null,
-            enter = slideInVertically(spring(dampingRatio = 0.8f, stiffness = 380f)) { it } + fadeIn(tween(160)),
-            exit = slideOutVertically(tween(200)) { it } + fadeOut(tween(160))
+            enter = if (sheetRoot(lastSheet).let { it == "help" || it == "settings" })
+                scaleIn(spring(dampingRatio = 0.8f, stiffness = 420f), initialScale = 0.85f, transformOrigin = TransformOrigin(0.85f, 0.1f)) + fadeIn(tween(140))
+                else slideInVertically(spring(dampingRatio = 0.8f, stiffness = 380f)) { it } + fadeIn(tween(160)),
+            exit = if (sheetRoot(lastSheet).let { it == "help" || it == "settings" })
+                scaleOut(tween(140), targetScale = 0.9f, transformOrigin = TransformOrigin(0.85f, 0.1f)) + fadeOut(tween(120))
+                else slideOutVertically(tween(200)) { it } + fadeOut(tween(160))
         ) {
             val key = lastSheet
             HomeSheets(
@@ -426,13 +432,16 @@ private fun Modifier.appear(index: Int): Modifier {
 
 /** Clickable that dips slightly while pressed and springs back. */
 @Composable
-private fun Modifier.pressable(onClick: () -> Unit): Modifier {
+private fun Modifier.pressable(onClick: () -> Unit): Modifier = pressable(true, onClick)
+
+@Composable
+private fun Modifier.pressable(highlight: Boolean, onClick: () -> Unit): Modifier {
     val source = remember { MutableInteractionSource() }
     val pressed by source.collectIsPressedAsState()
     val scale by animateFloatAsState(if (pressed) 0.96f else 1f, spring(dampingRatio = 0.6f, stiffness = 500f), label = "press")
     return this
         .graphicsLayer { scaleX = scale; scaleY = scale }
-        .clickable(interactionSource = source, indication = LocalIndication.current, onClick = onClick)
+        .clickable(interactionSource = source, indication = if (highlight) LocalIndication.current else null, onClick = onClick)
 }
 
 /** Round header button for Learn and Settings, lit blue while its sheet is open. */
@@ -440,7 +449,7 @@ private fun Modifier.pressable(onClick: () -> Unit): Modifier {
 private fun HeaderButton(icon: ImageVector, label: String, on: Boolean, onClick: () -> Unit) {
     val pal = LocalPalette.current
     val tint by animateColorAsState(if (on) Blue else pal.icon, label = "headerTint")
-    Box(Modifier.size(38.dp).pressable(onClick).homeCard(CircleShape), contentAlignment = Alignment.Center) {
+    Box(Modifier.size(38.dp).pressable(false, onClick).homeCard(CircleShape), contentAlignment = Alignment.Center) {
         Icon(icon, label, tint = tint, modifier = Modifier.size(20.dp))
     }
 }
@@ -914,7 +923,7 @@ private fun DurationPill(text: String, modifier: Modifier = Modifier) {
 
 /** Cream sketch cover: the first drawn panel if there is one, otherwise a cream stick-figure sketch. */
 @Composable
-private fun ProjectCover(project: Project, modifier: Modifier) {
+internal fun ProjectCover(project: Project, modifier: Modifier) {
     val cover = project.panels.firstOrNull { it.thumb != null }?.thumb
     if (cover != null) {
         PanelImage(cover, modifier, 400, ContentScale.Crop)
@@ -937,8 +946,13 @@ private fun ProjectCard(project: Project, width: Dp, modifier: Modifier, onClick
         Box(Modifier.fillMaxWidth().aspectRatio(1.35f).pressable(onClick).clip(RoundedCornerShape(16.dp))) {
             ProjectCover(project, Modifier.fillMaxSize())
             DurationPill(clock(project.totalFrames, project.fps), Modifier.align(Alignment.TopEnd).padding(7.dp))
-            Box(Modifier.align(Alignment.BottomEnd)) {
-                IconButton(onClick = { menu = true }, modifier = Modifier.size(34.dp)) { Icon(Icons.Filled.Menu, "Options", tint = Ink) }
+            Box(Modifier.align(Alignment.BottomEnd).padding(4.dp)) {
+                // a small dark chip with three dots, the same tone as the duration pill, so it reads on any cover
+                IconButton(onClick = { menu = true }, modifier = Modifier.size(40.dp)) {
+                    Box(Modifier.size(28.dp).clip(CircleShape).background(Color(0xCC1E1E22)), contentAlignment = Alignment.Center) {
+                        Icon(Icons.Filled.MoreVert, "Options", tint = Color.White, modifier = Modifier.size(18.dp))
+                    }
+                }
                 ProjectMenu(menu, { menu = false }, project.name, onRename, onDelete)
             }
         }
@@ -969,7 +983,7 @@ private fun ProjectRow(project: Project, modifier: Modifier, onClick: () -> Unit
             Text("${project.panels.size} panels", color = pal.muted, fontSize = 13.sp)
         }
         Box {
-            IconButton(onClick = { menu = true }) { Icon(Icons.Filled.Menu, "Options", tint = pal.muted) }
+            IconButton(onClick = { menu = true }) { Icon(Icons.Filled.MoreVert, "Options", tint = pal.muted) }
             ProjectMenu(menu, { menu = false }, project.name, onRename, onDelete)
         }
     }

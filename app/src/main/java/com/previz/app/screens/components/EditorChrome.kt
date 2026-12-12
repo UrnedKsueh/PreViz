@@ -235,6 +235,7 @@ fun HPillSlider(
                 .align(Alignment.CenterStart)
                 .fillMaxHeight()
                 .width(with(density) { (left + knobPx).toDp() })
+                .clip(RoundedCornerShape(knob / 2))
                 .background(SliderFill)
         )
         // the value always shows inside the track, on the side away from the knob, so it is readable without dragging
@@ -319,6 +320,7 @@ fun VPillSlider(
                 .align(Alignment.BottomCenter)
                 .fillMaxWidth()
                 .height(with(density) { (lengthPx - top).toDp() })
+                .clip(RoundedCornerShape(topStart = knob / 2, topEnd = knob / 2))
                 .background(SliderFill)
         )
         // a named slider writes "Name value" upright inside the track, from the far end, on the side away from the knob

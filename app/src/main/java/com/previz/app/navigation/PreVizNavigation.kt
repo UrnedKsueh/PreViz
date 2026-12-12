@@ -1,5 +1,6 @@
 package com.previz.app.navigation
 
+import com.previz.app.screens.ProfilePage
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
@@ -62,10 +63,16 @@ fun PreVizApp(vm: AppViewModel = viewModel()) {
                                     HomeScreen(
                                         vm = vm,
                                         onOpenProject = { nav.navigate("editor/$it?panel=") },
-                                        onOpenPanel = { id, panel -> nav.navigate("editor/$id?panel=$panel") }
+                                        onOpenPanel = { id, panel -> nav.navigate("editor/$id?panel=$panel") },
+                                        onProfile = { nav.navigate("profile") }
                                     )
                                 }
                             }
+                        }
+                    }
+                    composable("profile") {
+                        PreVizTheme(dark = homeDark) {
+                            ProfilePage(vm, onBack = { nav.popBackStack() }, onOpenProject = { nav.navigate("editor/$it?panel=") })
                         }
                     }
                     composable(
