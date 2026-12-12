@@ -1,5 +1,6 @@
 package com.previz.app.helper
 
+import com.previz.app.datamodel.seconds
 import android.content.ContentValues
 import android.content.Context
 import android.graphics.Bitmap

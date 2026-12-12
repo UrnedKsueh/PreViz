@@ -6,7 +6,6 @@ import android.content.IntentSender
 import com.google.android.gms.auth.api.identity.AuthorizationRequest
 import com.google.android.gms.auth.api.identity.Identity
 import com.google.android.gms.common.api.Scope
-import com.previz.app.screens.components.compose
 
 /** Asks Google for permission to use this app's hidden folder in the user's Drive. */
 object DriveAuth {

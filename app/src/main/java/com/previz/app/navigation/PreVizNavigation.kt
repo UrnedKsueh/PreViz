@@ -34,7 +34,6 @@ import com.previz.app.ui.theme.ModeAccent
 import com.previz.app.ui.theme.PreVizTheme
 import com.previz.app.screens.StructureScreen
 import com.previz.app.datasource.ThemeMode
-import com.previz.app.screens.components.compose
 
 @Composable
 fun PreVizApp(vm: AppViewModel = viewModel()) {

@@ -47,7 +47,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.previz.app.screens.components.MoveState
-import com.previz.app.screens.components.compose
 
 /** The looks of the app. Light or dark still comes from the Theme sheet. */
 enum class UiStyle(val key: String, val label: String, val blurb: String) {

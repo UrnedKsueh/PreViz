@@ -1,5 +1,7 @@
 package com.previz.app.screens
 
+import com.previz.app.datamodel.timecode
+import com.previz.app.datamodel.seconds
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable

@@ -60,7 +60,6 @@ import com.previz.app.datasource.ProfileAvatar
 import com.previz.app.screens.components.ProfilePhotoEditor
 import com.previz.app.datasource.ProfileStore
 import com.previz.app.datamodel.clock
-import com.previz.app.screens.components.compose
 import com.previz.app.datamodel.seconds
 
 @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)

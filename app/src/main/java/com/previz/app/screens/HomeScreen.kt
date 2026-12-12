@@ -1,5 +1,6 @@
 package com.previz.app.screens
 
+import com.previz.app.datamodel.seconds
 import android.content.res.Configuration
 import androidx.compose.ui.platform.LocalConfiguration
 import android.net.Uri
@@ -134,7 +135,6 @@ import com.previz.app.ui.theme.Style
 import com.previz.app.ui.theme.UiStyle
 import com.previz.app.datamodel.camBoxAt
 import com.previz.app.datamodel.clock
-import com.previz.app.screens.components.compose
 import com.previz.app.ui.theme.figure
 import com.previz.app.ui.theme.homeCard
 import com.previz.app.ui.theme.mono

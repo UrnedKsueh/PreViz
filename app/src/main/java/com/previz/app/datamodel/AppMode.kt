@@ -22,7 +22,6 @@ import com.previz.app.ui.theme.Blue
 import com.previz.app.datasource.Docker
 import com.previz.app.ui.theme.Muted
 import com.previz.app.datasource.WorkspaceConfig
-import com.previz.app.screens.components.compose
 
 /**
  * The four ways to work in the editor: two drawing modes and two animation modes.

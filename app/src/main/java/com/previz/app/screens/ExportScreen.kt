@@ -64,7 +64,6 @@ import com.previz.app.helper.PdfExporter
 import com.previz.app.helper.Saver
 import com.previz.app.ui.theme.Surface0
 import com.previz.app.screens.components.appSwitchColors
-import com.previz.app.screens.components.compose
 
 private val Formats = listOf(
     "pdf" to ("PDF storyboard" to "Grid with panel, shot info, dialogue and notes"),

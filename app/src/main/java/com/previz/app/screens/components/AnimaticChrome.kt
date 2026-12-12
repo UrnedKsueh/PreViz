@@ -1,5 +1,6 @@
 package com.previz.app.screens.components
 
+import com.previz.app.datamodel.seconds
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.ui.semantics.Role

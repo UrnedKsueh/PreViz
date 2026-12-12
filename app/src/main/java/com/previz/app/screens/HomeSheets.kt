@@ -103,7 +103,6 @@ import com.previz.app.ui.theme.Style
 import com.previz.app.datasource.ThemeMode
 import com.previz.app.screens.components.TipsContent
 import com.previz.app.ui.theme.UiStyle
-import com.previz.app.screens.components.compose
 import com.previz.app.ui.theme.mono
 import com.previz.app.R
 

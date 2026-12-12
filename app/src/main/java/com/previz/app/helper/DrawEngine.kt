@@ -41,7 +41,6 @@ import com.previz.app.datamodel.Layer
 import com.previz.app.datasource.ProjectStore
 import com.previz.app.ui.theme.Style
 import com.previz.app.datasource.TapAction
-import com.previz.app.screens.components.compose
 
 class DrawEngine(private val store: ProjectStore, val w: Int, val h: Int) {
     val bitmaps = mutableStateMapOf<String, Bitmap>()

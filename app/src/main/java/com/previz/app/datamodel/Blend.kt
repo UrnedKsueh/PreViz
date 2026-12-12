@@ -1,7 +1,6 @@
 package com.previz.app.datamodel
 
 import androidx.compose.ui.graphics.BlendMode
-import com.previz.app.screens.components.compose
 
 /** Layer blend modes. Each maps to a Compose blend mode (canvas) and an Android one (exports). */
 enum class LayerBlend(

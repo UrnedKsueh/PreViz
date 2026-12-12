@@ -14,7 +14,6 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import com.previz.app.datasource.ProjectStore
-import com.previz.app.screens.components.compose
 
 val Paper = Color(0xFFECE8DC)
 val Ink = Color(0xFF2B2A28)
