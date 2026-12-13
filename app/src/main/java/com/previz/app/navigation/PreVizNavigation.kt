@@ -39,7 +39,16 @@ import com.previz.app.datasource.ThemeMode
 @Composable
 fun PreVizApp(vm: AppViewModel = viewModel()) {
     FreeOrientation()
-    androidx.compose.runtime.LaunchedEffect(Unit) { vm.autoSync() }
+    // sync when the app comes to the front and again when it is left
+    val owner = androidx.compose.ui.platform.LocalContext.current as? androidx.lifecycle.LifecycleOwner
+    androidx.compose.runtime.DisposableEffect(owner) {
+        val watcher = androidx.lifecycle.LifecycleEventObserver { _, event ->
+            if (event == androidx.lifecycle.Lifecycle.Event.ON_START || event == androidx.lifecycle.Lifecycle.Event.ON_STOP) vm.requestSync()
+        }
+        owner?.lifecycle?.addObserver(watcher)
+        onDispose { owner?.lifecycle?.removeObserver(watcher) }
+    }
+    com.previz.app.screens.IntroOverlay(vm)
     val nav = rememberNavController()
     val mode by vm.themeMode.collectAsState()
     // every accent in the app follows the mode that is switched on

@@ -100,7 +100,7 @@ fun ProfilePage(vm: AppViewModel, onBack: () -> Unit, onOpenProject: (String) ->
     }
 
     val shots = projects.sumOf { it.panels.size }
-    val seconds = projects.sumOf { p -> p.panels.sumOf { it.frames }.toDouble() / p.fps.coerceAtLeast(1) }.toInt()
+    val seconds = Math.round(projects.sumOf { p -> p.panels.sumOf { it.frames }.toDouble() / p.fps.coerceAtLeast(1) })
     val runtime = (seconds / 60).toString() + ":" + (seconds % 60).toString().padStart(2, '0')
     val connected = DriveAuth.wasConnected(context)
     val last = DriveAuth.lastSync(context)

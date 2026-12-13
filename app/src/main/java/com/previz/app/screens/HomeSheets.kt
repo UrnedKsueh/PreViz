@@ -1,5 +1,6 @@
 package com.previz.app.screens
 
+import androidx.compose.material.icons.filled.PlayCircle
 import androidx.compose.material.icons.filled.Logout
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -222,6 +223,8 @@ fun HomeSheets(
                         TileRow(Icons.Filled.Lightbulb, "Basic tips", sub = "Drawing, timeline, and export") { onNavigate("tips") }
                         TileDivider()
                         TileRow(Icons.AutoMirrored.Filled.HelpOutline, "FAQ", sub = "Answers to common questions") { onNavigate("faq") }
+                        TileDivider()
+                        TileRow(Icons.Filled.PlayCircle, "Replay intro", chevron = false) { onClose(); vm.intro.value = true }
                     }
                 }
                 "tips" -> TipsContent()
@@ -584,7 +587,7 @@ internal fun DriveSyncPage(vm: AppViewModel) {
     }
 
     val lastSync = DriveAuth.lastSync(context)
-    val stamp = if (lastSync > 0L) android.text.format.DateUtils.getRelativeTimeSpanString(lastSync, System.currentTimeMillis(), android.text.format.DateUtils.MINUTE_IN_MILLIS).toString() else null
+    val stamp = if (lastSync > 0L && System.currentTimeMillis() - lastSync < 60_000L) "just now" else if (lastSync > 0L) android.text.format.DateUtils.getRelativeTimeSpanString(lastSync, System.currentTimeMillis(), android.text.format.DateUtils.MINUTE_IN_MILLIS).toString() else null
     var confirmOut by remember { mutableStateOf(false) }
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         TileGroup {
@@ -601,7 +604,7 @@ internal fun DriveSyncPage(vm: AppViewModel) {
             TileDivider()
             TileSwitchRow(Icons.Filled.GraphicEq, "Include audio", withAudio) { withAudio = it; DriveAuth.setIncludeAudio(context, it) }
             TileDivider()
-            TileSwitchRow(Icons.Filled.Autorenew, "Sync on launch", autoOn) { autoOn = it; DriveAuth.setAutoSync(context, it) }
+            TileSwitchRow(Icons.Filled.Autorenew, "Auto sync", autoOn) { autoOn = it; DriveAuth.setAutoSync(context, it) }
         }
         PalNote(status)
         var how by remember { mutableStateOf(false) }
