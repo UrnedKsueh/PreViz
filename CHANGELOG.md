@@ -1,6 +1,12 @@
 # Changelog
 
-Newest changes first. Version 1.5 is the current release.
+Newest changes first. Version 1.5.5 is the current release.
+
+## 1.5.5
+- Added: automatic Drive sync after edits and when the app is opened or left.
+- Added: a full profile page, sign out, and an animated intro with Replay intro under Help.
+- Changed: Help and Settings float under their buttons and share one tile style.
+- Fixed: slider fill, toggle colors, tap highlights, total runtime and last synced text.
 
 ## 1.5 (profile, polish and cleanup)
 - Cleaned up: removed Simple and Animation modes, which could not be reached because AppMode.from always returns Animatic. That deletes SimpleChrome.kt, AnimationChrome.kt, their tours and the branches in EditorScreen.kt, plus PillSlider, ModeTag, ModeButton, the slider bubble colors, the empty onDraw hook and AppMode.newPanelFrames.

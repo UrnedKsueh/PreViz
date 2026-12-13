@@ -25,13 +25,13 @@ PreViz is an Android app for turning a storyboard into an animatic on your phone
 
 It started as a way to rough out scenes quickly without moving between a drawing app, a timeline app and an audio recorder. Everything happens in one place, and everything stays on your device unless you choose to sync it.
 
-Version 1.5. Kotlin, Jetpack Compose, minSdk 29 (Android 10).
+Version 1.5.5. Kotlin, Jetpack Compose, minSdk 29 (Android 10).
 
 ## Screenshots
 
-| Home | New storyboard | Layout | Editor |
-|:---:|:---:|:---:|:---:|
-| <img src="docs/screenshots/01-home.jpg" width="170" alt="PreViz home screen with a sample animatic"> | <img src="docs/screenshots/02-new-menu.jpg" width="170" alt="The new storyboard menu: blank, import images, from audio, open file"> | <img src="docs/screenshots/03-layout.jpg" width="170" alt="Choosing aspect ratio and frame rate"> | <img src="docs/screenshots/04-editor.jpg" width="170" alt="The editor with drawing tools, transport and shot strip"> |
+| Home | New | Shot | Timeline | Profile |
+|:---:|:---:|:---:|:---:|:---:|
+| <img src="docs/screenshots/01-home.jpg" width="160" alt="PreViz home screen with a sample animatic"> | <img src="docs/screenshots/02-new-menu.jpg" width="160" alt="The new storyboard menu"> | <img src="docs/screenshots/03-shot.jpg" width="160" alt="Drawing a shot with transitions and camera moves"> | <img src="docs/screenshots/04-timeline.jpg" width="160" alt="The timeline editor with audio tracks"> | <img src="docs/screenshots/05-profile.jpg" width="160" alt="The profile page with cloud sync"> |
 
 ## What it does
 
@@ -48,7 +48,8 @@ Version 1.5. Kotlin, Jetpack Compose, minSdk 29 (Android 10).
 
 **Share it**
 - Export a PDF contact sheet or slideshow, GIF, MP4, JPEG or PNG stills, cut-list (EDL) and timeline XML bundles, or a `.PVF` PreViz project file.
-- Optional Google Drive sync (app data folder only), with a profile, name, photo and short bio.
+- Optional Google Drive sync (app data folder only) that runs automatically, with sign out whenever you like.
+- A profile page with your photo, short bio, stats and recent storyboards.
 
 ## Building
 
@@ -90,4 +91,4 @@ The PreViz name and logo are my own artwork. The Apache License covers the code 
 
 PreViz is not affiliated with or endorsed by any other app or company. Product and format names belong to their owners and appear only to describe file compatibility.
 
-The change history is in CHANGELOG.md.
+The change history is in CHANGELOG.md. See also the [Privacy Policy](docs/privacy.md).
