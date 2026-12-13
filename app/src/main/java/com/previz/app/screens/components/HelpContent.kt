@@ -1,5 +1,7 @@
 package com.previz.app.screens.components
 
+import com.previz.app.screens.TileDivider
+import com.previz.app.screens.TileGroup
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
@@ -92,18 +94,20 @@ private fun Accordion(icon: ImageVector, title: String, open0: Boolean = false, 
     val pal = LocalPalette.current
     var open by remember { mutableStateOf(open0) }
     val rot by animateFloatAsState(if (open) 180f else 0f, spring(dampingRatio = 0.6f, stiffness = Spring.StiffnessMediumLow), label = "chevron")
-    if (divider) PalDivider()
+    if (divider) TileDivider()
     Column(Modifier.fillMaxWidth().animateContentSize(spring(dampingRatio = 0.7f, stiffness = Spring.StiffnessMediumLow))) {
         Row(
-            Modifier.fillMaxWidth().heightIn(min = 40.dp).clickable { open = !open }.padding(horizontal = 12.dp, vertical = 6.dp),
+            Modifier.fillMaxWidth().clickable { open = !open }.padding(horizontal = 12.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Icon(icon, null, tint = pal.text, modifier = Modifier.size(20.dp))
+            Box(Modifier.size(36.dp).clip(RoundedCornerShape(10.dp)).background(pal.iconTile), contentAlignment = Alignment.Center) {
+                Icon(icon, null, tint = pal.icon, modifier = Modifier.size(19.dp))
+            }
             Text(title, color = pal.text, fontSize = 13.sp, fontWeight = if (open) FontWeight.Bold else FontWeight.Normal, modifier = Modifier.weight(1f))
             Icon(Icons.Filled.ExpandMore, null, tint = pal.muted, modifier = Modifier.size(18.dp).rotate(rot))
         }
-        if (open) Column(Modifier.padding(start = 44.dp, end = 12.dp, bottom = 10.dp), content = body)
+        if (open) Column(Modifier.padding(start = 60.dp, end = 12.dp, bottom = 10.dp), content = body)
     }
 }
 
@@ -216,7 +220,7 @@ fun TipsContent() {
     QuickStartCard()
     GesturesCard()
     SectionLabel("Tap a topic to read more")
-    PalGroup {
+    TileGroup {
     Accordion(Icons.Filled.Explore, "First open", divider = false) { BodyText("The first time you open a canvas a short tour walks through the tools. Replay it any time from the \u22EE menu with Show tour.") }
     Accordion(Icons.Filled.Brush, "Drawing") { BodyText("Sketch on the canvas with your finger or a stylus. The toolbar along the top has the brush, eraser, lasso, fill, color and more tools. Tap the brush again to open the Brushes panel.") }
     Accordion(Icons.Filled.Tune, "Size and opacity") { BodyText("The two sliders on the left set brush size and opacity, with the value shown inside each slider and a preview dot in the middle of the canvas while you drag. Undo and redo sit on top of the timeline beside the panel strip button.") }
@@ -237,7 +241,7 @@ fun TipsContent() {
 @Composable
 fun FaqContent() {
   Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-    PalGroup {
+    TileGroup {
     Accordion(Icons.Filled.Movie, "What is a shot?", open0 = true, divider = false) { BodyText("One picture in your animatic. Each shot has a length, an optional camera move, dialogue and notes.") }
     Accordion(Icons.Filled.Timer, "What do the timeline buttons do?") {
         BodyText("Find these under the gear button, Options:")

@@ -1,5 +1,8 @@
 package com.previz.app.screens
 
+import androidx.compose.material.icons.filled.PlayCircle
+import androidx.compose.material.icons.filled.Logout
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.foundation.layout.statusBarsPadding
 import android.content.Intent
 import android.widget.Toast
@@ -220,6 +223,8 @@ fun HomeSheets(
                         TileRow(Icons.Filled.Lightbulb, "Basic tips", sub = "Drawing, timeline, and export") { onNavigate("tips") }
                         TileDivider()
                         TileRow(Icons.AutoMirrored.Filled.HelpOutline, "FAQ", sub = "Answers to common questions") { onNavigate("faq") }
+                        TileDivider()
+                        TileRow(Icons.Filled.PlayCircle, "Replay intro", chevron = false) { onClose(); vm.intro.value = true }
                     }
                 }
                 "tips" -> TipsContent()
@@ -245,27 +250,27 @@ fun HomeSheets(
                         }
                     }
                     PalNote(Style.current.blurb)
-                    PalGroup {
-                        PalRow(Icons.Filled.DarkMode, "Dark mode", on = mode == ThemeMode.DARK) { vm.setTheme(ThemeMode.DARK) }
-                        PalDivider()
-                        PalRow(Icons.Filled.LightMode, "Light mode", on = mode == ThemeMode.LIGHT) { vm.setTheme(ThemeMode.LIGHT) }
-                        PalDivider()
-                        PalRow(Icons.Filled.Smartphone, "Follow system", on = mode == ThemeMode.SYSTEM) { vm.setTheme(ThemeMode.SYSTEM) }
+                    TileGroup {
+                        TileRow(Icons.Filled.DarkMode, "Dark mode", chevron = false, selected = mode == ThemeMode.DARK) { vm.setTheme(ThemeMode.DARK) }
+                        TileDivider()
+                        TileRow(Icons.Filled.LightMode, "Light mode", chevron = false, selected = mode == ThemeMode.LIGHT) { vm.setTheme(ThemeMode.LIGHT) }
+                        TileDivider()
+                        TileRow(Icons.Filled.Smartphone, "Follow system", chevron = false, selected = mode == ThemeMode.SYSTEM) { vm.setTheme(ThemeMode.SYSTEM) }
                     }
-                    PalGroup {
-                        PalRow(Icons.Filled.RestartAlt, "Restore default") { vm.setTheme(ThemeMode.DARK); vm.setStyle(UiStyle.CLASSIC) }
+                    TileGroup {
+                        TileRow(Icons.Filled.RestartAlt, "Restore default", chevron = false) { vm.setTheme(ThemeMode.DARK); vm.setStyle(UiStyle.CLASSIC) }
                     }
                 }
                 "cleanup" -> Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    PalGroup {
-                        PalRow(Icons.Filled.Delete, "Clear cache", hint = "Clear") {
+                    TileGroup {
+                        TileRow(Icons.Filled.Delete, "Clear cache", value = "Clear", chevron = false) {
                             scope.launch {
                                 vm.clearCache()
                                 Toast.makeText(context, "Cache cleared", Toast.LENGTH_SHORT).show()
                             }
                         }
-                        PalDivider()
-                        PalRow(Icons.Filled.History, "Clear replay", hint = "Clear") {
+                        TileDivider()
+                        TileRow(Icons.Filled.History, "Clear replay", value = "Clear", chevron = false) {
                             scope.launch {
                                 vm.clearReplay()
                                 Toast.makeText(context, "Replay data cleared", Toast.LENGTH_SHORT).show()
@@ -304,23 +309,24 @@ private fun GroupLabel(text: String) {
 }
 
 @Composable
-private fun TileGroup(content: @Composable () -> Unit) {
+internal fun TileGroup(content: @Composable () -> Unit) {
     val pal = LocalPalette.current
     Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(pal.cardAlt)) { content() }
 }
 
 @Composable
-private fun TileDivider() {
+internal fun TileDivider() {
     val pal = LocalPalette.current
     Box(Modifier.fillMaxWidth().padding(start = 60.dp, end = 12.dp).height(1.dp).background(pal.outline.copy(alpha = 0.5f)))
 }
 
 /** One sheet row: an icon tile, a label with an optional one-line hint, an optional value chip and an arrow. */
 @Composable
-private fun TileRow(icon: ImageVector, title: String, sub: String? = null, value: String? = null, onClick: () -> Unit) {
+internal fun TileRow(icon: ImageVector, title: String, sub: String? = null, value: String? = null, selected: Boolean = false, chevron: Boolean = true, onClick: () -> Unit) {
     val pal = LocalPalette.current
     Row(
         Modifier.fillMaxWidth()
+            .background(if (selected) Blue.copy(alpha = 0.22f) else Color.Transparent)
             .clickable(role = androidx.compose.ui.semantics.Role.Button, onClickLabel = title, onClick = onClick)
             .padding(horizontal = 12.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically
@@ -338,7 +344,23 @@ private fun TileRow(icon: ImageVector, title: String, sub: String? = null, value
                 modifier = Modifier.padding(start = 8.dp).clip(RoundedCornerShape(10.dp)).background(pal.chip).padding(horizontal = 9.dp, vertical = 3.dp)
             )
         }
-        Icon(Icons.Filled.ChevronRight, null, tint = pal.muted, modifier = Modifier.padding(start = 4.dp).size(18.dp))
+        if (selected) Icon(Icons.Filled.Check, null, tint = pal.text, modifier = Modifier.padding(start = 8.dp).size(18.dp))
+        else if (chevron) Icon(Icons.Filled.ChevronRight, null, tint = pal.muted, modifier = Modifier.padding(start = 4.dp).size(18.dp))
+    }
+}
+
+@Composable
+internal fun TileSwitchRow(icon: ImageVector, title: String, checked: Boolean, onChange: (Boolean) -> Unit) {
+    val pal = LocalPalette.current
+    Row(
+        Modifier.fillMaxWidth().clickable { onChange(!checked) }.padding(horizontal = 12.dp, vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Box(Modifier.size(36.dp).clip(RoundedCornerShape(10.dp)).background(pal.iconTile), contentAlignment = Alignment.Center) {
+            Icon(icon, null, tint = pal.icon, modifier = Modifier.size(19.dp))
+        }
+        Text(title, color = pal.text, fontSize = 14.sp, fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f).padding(start = 12.dp))
+        androidx.compose.material3.Switch(checked = checked, onCheckedChange = onChange, colors = com.previz.app.screens.components.appSwitchColors())
     }
 }
 
@@ -495,7 +517,7 @@ private fun StyleCard(style: UiStyle, selected: Boolean, modifier: Modifier, onC
                         Modifier.align(Alignment.Center).size(width = 56.dp, height = 24.dp).clip(RoundedCornerShape(12.dp))
                             .background(Color(0xFF16204F)).border(1.dp, Color(0xFF28336B), RoundedCornerShape(12.dp))
                     ) {
-                        Box(Modifier.height(24.dp).width(38.dp).background(Color(0xFF3D5AFE)))
+                        Box(Modifier.height(24.dp).width(38.dp).clip(RoundedCornerShape(12.dp)).background(Color(0xFF3D5AFE)))
                         Box(Modifier.align(Alignment.CenterStart).offset(x = 20.dp).size(18.dp).clip(CircleShape).background(Color(0xFFDCE2FF)))
                     }
                 }
@@ -565,32 +587,48 @@ internal fun DriveSyncPage(vm: AppViewModel) {
     }
 
     val lastSync = DriveAuth.lastSync(context)
-    val stamp = if (lastSync > 0L) android.text.format.DateUtils.getRelativeTimeSpanString(lastSync, System.currentTimeMillis(), android.text.format.DateUtils.MINUTE_IN_MILLIS).toString() else null
+    val stamp = if (lastSync > 0L && System.currentTimeMillis() - lastSync < 60_000L) "just now" else if (lastSync > 0L) android.text.format.DateUtils.getRelativeTimeSpanString(lastSync, System.currentTimeMillis(), android.text.format.DateUtils.MINUTE_IN_MILLIS).toString() else null
+    var confirmOut by remember { mutableStateOf(false) }
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        PalGroup {
-            PalRow(
+        TileGroup {
+            TileRow(
                 Icons.Filled.Sync,
                 when {
                     busy -> "Please wait"
                     DriveAuth.wasConnected(context) -> "Sync now"
                     else -> "Connect Google Drive"
                 },
-                hint = stamp?.let { "Last synced $it" },
-                enabled = !busy
-            ) { start() }
-            PalDivider()
-            PalSwitchRow(Icons.Filled.GraphicEq, "Include audio", withAudio) { withAudio = it; DriveAuth.setIncludeAudio(context, it) }
-            PalDivider()
-            PalSwitchRow(Icons.Filled.Autorenew, "Sync on launch", autoOn) { autoOn = it; DriveAuth.setAutoSync(context, it) }
+                sub = stamp?.let { "Last synced $it" },
+                chevron = false
+            ) { if (!busy) start() }
+            TileDivider()
+            TileSwitchRow(Icons.Filled.GraphicEq, "Include audio", withAudio) { withAudio = it; DriveAuth.setIncludeAudio(context, it) }
+            TileDivider()
+            TileSwitchRow(Icons.Filled.Autorenew, "Auto sync", autoOn) { autoOn = it; DriveAuth.setAutoSync(context, it) }
         }
         PalNote(status)
         var how by remember { mutableStateOf(false) }
-        PalGroup {
-            PalRow(Icons.Filled.Info, "How sync works", hint = if (how) "Hide" else "Show") { how = !how }
+        TileGroup {
+            TileRow(Icons.Filled.Info, "How sync works", value = if (how) "Hide" else "Show", chevron = false) { how = !how }
         }
         if (how) {
             PalNote("Your storyboards are stored in a private app folder in your own Google Drive. Only you can access it, and it counts toward your Google storage.")
             PalNote("Changes sync automatically and the most recent edit is kept. If two devices edit the same storyboard, the earlier version is saved as a separate copy. Deleting a storyboard removes it from your other devices at their next sync.")
+        }
+        if (DriveAuth.wasConnected(context)) TileGroup {
+            TileRow(
+                Icons.Filled.Logout,
+                if (confirmOut) "Tap again to sign out" else "Sign out",
+                sub = "Your storyboards stay on this device",
+                chevron = false
+            ) {
+                if (busy) return@TileRow
+                if (!confirmOut) confirmOut = true else {
+                    busy = true
+                    status = "Signing out..."
+                    DriveAuth.signOut(context) { busy = false; confirmOut = false; status = "Signed out" }
+                }
+            }
         }
     }
 }

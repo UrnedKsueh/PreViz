@@ -385,7 +385,7 @@ private fun HomeHeader(vm: AppViewModel, count: Int, active: String?, onHelp: ()
     Row(Modifier.fillMaxWidth().padding(start = 18.dp, end = 18.dp, top = 14.dp).appear(0), verticalAlignment = Alignment.CenterVertically) {
         Image(
             painterResource(R.drawable.previz_logo), "PreViz logo",
-            modifier = Modifier.size(52.dp).clip(RoundedCornerShape(12.dp)).background(Color.White).padding(4.dp)
+            modifier = Modifier.size(52.dp).clip(RoundedCornerShape(12.dp)).background(Color(0xFFC7C8D6)).padding(4.dp)
         )
         Column(Modifier.weight(1f).padding(start = 14.dp)) {
             Text("PreViz", fontSize = 28.sp, fontWeight = FontWeight.Bold, color = pal.text)
@@ -562,8 +562,21 @@ private fun ViewToggle(listMode: Boolean, onListMode: (Boolean) -> Unit) {
     val gridTint by animateColorAsState(if (!listMode) pal.text else pal.muted, label = "gridTint")
     val listTint by animateColorAsState(if (listMode) pal.text else pal.muted, label = "listTint")
     Row(Modifier.clip(RoundedCornerShape(14.dp)).background(pal.chip)) {
-        IconButton(onClick = { onListMode(false) }) { Icon(Icons.Filled.GridView, "Grid view", tint = gridTint) }
-        IconButton(onClick = { onListMode(true) }) { Icon(Icons.AutoMirrored.Filled.ViewList, "List view", tint = listTint) }
+        IconButton(onClick = { onListMode(false) }, modifier = Modifier.clip(RoundedCornerShape(14.dp)).background(if (!listMode) Blue.copy(alpha = 0.3f) else Color.Transparent)) { Icon(Icons.Filled.GridView, "Grid view", tint = gridTint) }
+        IconButton(onClick = { onListMode(true) }, modifier = Modifier.clip(RoundedCornerShape(14.dp)).background(if (listMode) Blue.copy(alpha = 0.3f) else Color.Transparent)) { Icon(Icons.AutoMirrored.Filled.ViewList, "List view", tint = listTint) }
+    }
+}
+
+@Composable
+private fun NewStoryboardCard(modifier: Modifier, onNew: () -> Unit) {
+    val pal = LocalPalette.current
+    Column(
+        modifier.clip(RoundedCornerShape(16.dp)).background(pal.chip).clickable(onClick = onNew),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
+    ) {
+        Icon(Icons.Filled.Add, null, tint = pal.text)
+        Text("New storyboard", color = pal.text, fontSize = 13.sp)
     }
 }
 
@@ -589,7 +602,7 @@ private fun LazyListScope.projectSection(
         item { EmptyState(Modifier.appear(2), onNew, onSample, showExtras = !sideColumn) }
         return
     }
-    if (resumeProject != null) {
+    if (resumeProject != null && projects.size > 1) {
         item {
             val idx = resumeProject.panels.indexOfFirst { it.id == resumePanelId }.let { if (it < 0) 0 else it }
             ResumeCard(resumeProject, idx, Modifier.appear(2)) { onOpenPanel(resumeProject.id, resumePanelId) }
@@ -602,12 +615,14 @@ private fun LazyListScope.projectSection(
         itemsIndexed(projects, key = { _, p -> p.id }) { i, project ->
             ProjectRow(project, Modifier.appear(i), { onOpenProject(project.id) }, { onRename(project) }, { onDelete(project) })
         }
+        item { NewStoryboardCard(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 8.dp).height(64.dp), onNew) }
     } else {
         item {
             LazyRow(contentPadding = PaddingValues(horizontal = 18.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                 itemsIndexed(projects, key = { _, p -> p.id }) { i, project ->
                     ProjectCard(project, cardWidth, Modifier.appear(i), { onOpenProject(project.id) }, { onRename(project) }, { onDelete(project) })
                 }
+                item { NewStoryboardCard(Modifier.width(cardWidth).aspectRatio(4f / 3f), onNew) }
             }
         }
     }

@@ -1,5 +1,8 @@
 package com.previz.app.screens
 
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.delay
 import android.app.Application
 import android.net.Uri
 import androidx.compose.runtime.getValue
@@ -345,53 +348,51 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     fun setProfileDetails(name: String, bio: String) {
         profile.value = ProfileStore.saveDetails(getApplication<Application>(), name, bio)
-        syncAfterProfileSave()
-    }
-
-    private var profileSyncRunning = false
-
-    /** Saving profile changes pushes them to Drive right away, when Drive is connected and Auto sync is on. */
-    private fun syncAfterProfileSave() {
-        val context = getApplication<Application>()
-        if (profileSyncRunning || !DriveAuth.wasConnected(context) || !DriveAuth.autoSync(context)) return
-        profileSyncRunning = true
-        DriveAuth.authorize(context) { r ->
-            if (r is DriveAuth.Result.Token) {
-                viewModelScope.launch {
-                    val done = runCatching { DriveSync.run(context, this@AppViewModel, r.value, DriveAuth.includeAudio(context)) }
-                    if (done.isSuccess) DriveAuth.setLastSync(context, System.currentTimeMillis())
-                    profileSyncRunning = false
-                }
-            } else profileSyncRunning = false
-        }
+        requestSync()
     }
 
     fun removeProfilePhoto() {
         profile.value = ProfileStore.removePhoto(getApplication<Application>())
-        syncAfterProfileSave()
+        requestSync()
     }
 
     suspend fun setProfilePhotoBitmap(bmp: android.graphics.Bitmap) {
         profile.value = withContext(Dispatchers.IO) { ProfileStore.saveBitmap(getApplication<Application>(), bmp) }
-        syncAfterProfileSave()
+        requestSync()
     }
 
     fun applyRemoteProfile(text: String) {
         profile.value = ProfileStore.apply(getApplication<Application>(), text)
     }
 
-    private var autoSyncStarted = false
+    val intro = MutableStateFlow(true)
 
-    fun autoSync() {
+    private var syncRunning = false
+    private var syncAgain = false
+
+    /** Syncs when Drive is connected and Auto sync is on. A request made during a sync runs right after it. */
+    fun requestSync() {
         val context = getApplication<Application>()
-        if (autoSyncStarted || !DriveAuth.wasConnected(context) || !DriveAuth.autoSync(context)) return
-        autoSyncStarted = true
+        if (!DriveAuth.wasConnected(context) || !DriveAuth.autoSync(context)) return
+        if (syncRunning) { syncAgain = true; return }
+        syncRunning = true
         DriveAuth.authorize(context) { r ->
             if (r is DriveAuth.Result.Token) {
                 viewModelScope.launch {
                     val done = runCatching { DriveSync.run(context, this@AppViewModel, r.value, DriveAuth.includeAudio(context)) }
                     if (done.isSuccess) DriveAuth.setLastSync(context, System.currentTimeMillis())
+                    syncRunning = false
+                    if (syncAgain) { syncAgain = false; requestSync() }
                 }
+            } else syncRunning = false
+        }
+    }
+
+    init {
+        viewModelScope.launch {
+            state.drop(1).collectLatest {
+                delay(8000)
+                requestSync()
             }
         }
     }

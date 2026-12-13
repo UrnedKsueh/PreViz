@@ -100,7 +100,7 @@ fun ProfilePage(vm: AppViewModel, onBack: () -> Unit, onOpenProject: (String) ->
     }
 
     val shots = projects.sumOf { it.panels.size }
-    val seconds = projects.sumOf { p -> p.panels.sumOf { it.frames }.toDouble() / p.fps.coerceAtLeast(1) }.toInt()
+    val seconds = Math.round(projects.sumOf { p -> p.panels.sumOf { it.frames }.toDouble() / p.fps.coerceAtLeast(1) })
     val runtime = (seconds / 60).toString() + ":" + (seconds % 60).toString().padStart(2, '0')
     val connected = DriveAuth.wasConnected(context)
     val last = DriveAuth.lastSync(context)
@@ -138,11 +138,11 @@ fun ProfilePage(vm: AppViewModel, onBack: () -> Unit, onOpenProject: (String) ->
         if (editing) {
             EditField("Name", name, "Your name", singleLine = true) { name = it.take(40) }
             EditField("Bio", bio, "Short bio", counter = "${bio.length}/${ProfileStore.BIO_MAX}") { bio = it.take(ProfileStore.BIO_MAX) }
-            PalGroup {
-                PalRow(Icons.Filled.Check, "Save changes") { vm.setProfileDetails(name, bio); editing = false }
+            TileGroup {
+                TileRow(Icons.Filled.Check, "Save changes", chevron = false) { vm.setProfileDetails(name, bio); editing = false }
                 if (profile.hasPhoto) {
-                    PalDivider()
-                    PalRow(Icons.Filled.Delete, "Remove photo") { vm.removeProfilePhoto() }
+                    TileDivider()
+                    TileRow(Icons.Filled.Delete, "Remove photo", chevron = false) { vm.removeProfilePhoto() }
                 }
             }
         }
@@ -213,9 +213,9 @@ private fun EditField(label: String, value: String, placeholder: String, singleL
             modifier = Modifier.fillMaxWidth().onFocusChanged { focused = it.isFocused },
             decorationBox = { inner ->
                 Box(
-                    Modifier.fillMaxWidth().heightIn(min = 44.dp).clip(RoundedCornerShape(10.dp))
+                    Modifier.fillMaxWidth().heightIn(min = 44.dp).clip(RoundedCornerShape(16.dp))
                         .background(pal.card)
-                        .border(if (focused) 2.dp else 1.dp, if (focused) Blue else pal.outline, RoundedCornerShape(10.dp))
+                        .border(if (focused) 2.dp else 1.dp, if (focused) Blue else pal.outline, RoundedCornerShape(16.dp))
                         .padding(horizontal = 12.dp, vertical = 11.dp),
                     contentAlignment = Alignment.CenterStart
                 ) {
