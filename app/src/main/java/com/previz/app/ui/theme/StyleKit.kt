@@ -10,7 +10,6 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
-import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -200,7 +199,7 @@ fun MenuRow(label: String, modifier: Modifier = Modifier, trailing: (@Composable
     Row(
         modifier
             .fillMaxWidth()
-            .clickable(interactionSource = source, indication = LocalIndication.current, onClick = onClick)
+            .clickable(interactionSource = source, indication = null, onClick = onClick)
             .padding(horizontal = 18.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {

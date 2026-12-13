@@ -3,7 +3,6 @@ package com.previz.app.screens.components
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
-import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
@@ -36,5 +35,5 @@ fun Modifier.panelTap(selected: Boolean = false, onClick: () -> Unit): Modifier 
     }
     return this
         .graphicsLayer { val sc = press * pop.value; scaleX = sc; scaleY = sc }
-        .clickable(interactionSource = source, indication = LocalIndication.current, onClick = onClick)
+        .clickable(interactionSource = source, indication = null, onClick = onClick)
 }

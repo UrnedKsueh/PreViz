@@ -11,7 +11,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -136,7 +135,7 @@ fun ToolButton(
                     else -> Modifier
                 }
             )
-            .clickable(interactionSource = source, indication = LocalIndication.current, onClick = onClick),
+            .clickable(interactionSource = source, indication = null, onClick = onClick),
         contentAlignment = Alignment.Center
     ) {
         Icon(icon, description, tint = tint, modifier = Modifier.size(21.dp))
@@ -158,7 +157,7 @@ fun RoundButton(icon: ImageVector, description: String, highlighted: Boolean = f
                 if (highlighted) Modifier.clip(CircleShape).background(Blue).border(1.dp, Blue, CircleShape)
                 else Modifier.panelSurface(CircleShape)
             )
-            .clickable(interactionSource = source, indication = LocalIndication.current, onClick = onClick),
+            .clickable(interactionSource = source, indication = null, onClick = onClick),
         contentAlignment = Alignment.Center
     ) {
         Icon(icon, description, tint = Color.White, modifier = Modifier.size(21.dp).graphicsLayer { rotationZ = turn })
