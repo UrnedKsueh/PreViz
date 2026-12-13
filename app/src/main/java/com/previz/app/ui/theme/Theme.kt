@@ -15,7 +15,7 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import com.previz.app.datasource.ProjectStore
 
-val Paper = Color(0xFFECE8DC)
+val Paper = Color(0xFFFFFFFF)
 val Ink = Color(0xFF2B2A28)
 /** Kept for compatibility. The accent no longer changes with the mode: the whole app stays blue. */
 object ModeAccent {
@@ -37,7 +37,7 @@ val OutlineLine: Color get() = when (Style.current) { UiStyle.MONO -> Color(0xFF
 val Muted: Color = Color(0xFF8E8E98)
 val NoteGreen = Color(0xFF0B6B4A)
 val NoteGreenEdge = Color(0xFF14935F)
-val PaperArgb = 0xFFECE8DC.toInt()
+val PaperArgb = 0xFFFFFFFF.toInt()
 
 val LocalStore = staticCompositionLocalOf<ProjectStore> { error("ProjectStore not provided") }
 

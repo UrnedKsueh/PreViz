@@ -1,5 +1,6 @@
 package com.previz.app.screens.components
 
+import androidx.compose.material.icons.filled.SubdirectoryArrowRight
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -363,7 +364,10 @@ fun LayersTab(
             LayerIcon(Icons.Filled.ContentCopy, "Duplicate panel", false, modifier = Modifier.weight(1f), onClick = onDuplicate)
             LayerIcon(Icons.AutoMirrored.Filled.MergeType, "Merge to next frame", false, modifier = Modifier.weight(1f), onClick = onMerge)
         }
-        ActionGroup(Modifier.weight(2f)) {
+        ActionGroup(Modifier.weight(3f)) {
+            LayerIcon(Icons.Filled.SubdirectoryArrowRight, "Clipping mask", selected?.clip == true, enabled = selected != null, modifier = Modifier.weight(1f)) {
+                selected?.let { update(it.copy(clip = !it.clip)) }
+            }
             LayerIcon(Icons.Filled.Edit, "Blue pencil", selected?.draft == true, enabled = selected != null, modifier = Modifier.weight(1f)) {
                 selected?.let { update(it.copy(draft = !it.draft)) }
             }

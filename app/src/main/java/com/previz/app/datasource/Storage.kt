@@ -77,13 +77,14 @@ class ProjectStore(context: Context) {
     private fun layerTo(l: Layer) = JSONObject()
         .put("id", l.id).put("name", l.name).put("file", l.file ?: JSONObject.NULL)
         .put("visible", l.visible).put("opacity", l.opacity.toDouble()).put("blend", l.blend.name)
-        .put("alphaLock", l.alphaLock).put("draft", l.draft).put("scene", l.scene)
+        .put("alphaLock", l.alphaLock).put("draft", l.draft).put("scene", l.scene).put("clip", l.clip)
 
     private fun layerFrom(o: JSONObject) = Layer(
         id = o.getString("id"), name = o.optString("name", "Layer"), file = str(o, "file"),
         visible = o.optBoolean("visible", true), opacity = o.optDouble("opacity", 1.0).toFloat(),
         blend = if (o.has("blend")) LayerBlend.from(o.optString("blend")) else if (o.optBoolean("multiply", false)) LayerBlend.Multiply else LayerBlend.Normal,
         alphaLock = o.optBoolean("alphaLock", false),
+        clip = o.optBoolean("clip", false),
         draft = o.optBoolean("draft", false), scene = o.optString("scene", "")
     )
 

@@ -1,5 +1,6 @@
 package com.previz.app.helper
 
+import com.previz.app.datamodel.clipBase
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
@@ -65,7 +66,14 @@ object Images {
         val dst = Rect(0, 0, w, h)
         for (l in layers) {
             if (!l.visible || (l.draft && !includeDraft)) continue
-            val bmp = bitmaps[l.id] ?: continue
+            var bmp = bitmaps[l.id] ?: continue
+            val base = clipBase(layers, l)
+            if (base != null) {
+                val mask = bitmaps[base.id]
+                if (!base.visible || mask == null) continue
+                bmp = bmp.copy(Bitmap.Config.ARGB_8888, true)
+                Canvas(bmp).drawBitmap(mask, null, Rect(0, 0, bmp.width, bmp.height), Paint(Paint.FILTER_BITMAP_FLAG).apply { xfermode = android.graphics.PorterDuffXfermode(PorterDuff.Mode.DST_IN) })
+            }
             val paint = Paint(Paint.FILTER_BITMAP_FLAG)
             val a = if (l.draft) minOf(l.opacity, 0.3f) else l.opacity
             paint.alpha = (255 * a).toInt()

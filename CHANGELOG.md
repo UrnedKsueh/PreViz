@@ -1,6 +1,10 @@
 # Changelog
 
-Newest changes first. Version 1.5.5 is the current release.
+Newest changes first. Version 1.5.6 is the current release.
+
+## 1.5.6
+- Added: clipping masks, and a second finger to draw freely while snapping is on.
+- Changed: the canvas is now white.
 
 ## 1.5.5
 - Added: automatic Drive sync after edits and when the app is opened or left.

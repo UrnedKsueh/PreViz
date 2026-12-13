@@ -14,8 +14,12 @@ data class Layer(
     val blend: LayerBlend = LayerBlend.Normal,
     val alphaLock: Boolean = false,
     val draft: Boolean = false,
-    val scene: String = ""
+    val scene: String = "",
+    val clip: Boolean = false
 )
+
+fun clipBase(layers: List<Layer>, layer: Layer): Layer? =
+    if (!layer.clip) null else layers.take(layers.indexOf(layer)).lastOrNull { !it.clip }
 
 data class CamBox(val cx: Float = 0.5f, val cy: Float = 0.5f, val scale: Float = 1f)
 

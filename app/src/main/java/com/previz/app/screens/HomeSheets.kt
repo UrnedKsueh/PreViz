@@ -408,7 +408,7 @@ private fun PresetsForm(onCreate: (String, Int, Float) -> Unit) {
         val w by androidx.compose.animation.core.animateDpAsState(targetW, androidx.compose.animation.core.spring(dampingRatio = 0.5f, stiffness = 260f), label = "previewW")
         val h by androidx.compose.animation.core.animateDpAsState(targetW / r, androidx.compose.animation.core.spring(dampingRatio = 0.5f, stiffness = 260f), label = "previewH")
         Box(
-            Modifier.size(w, h).clip(RoundedCornerShape(6.dp)).background(Color(0xFFEBE6DA))
+            Modifier.size(w, h).clip(RoundedCornerShape(6.dp)).background(Color(0xFFFFFFFF))
                 .border(1.dp, pal.outline, RoundedCornerShape(6.dp))
                 .androidx_drawSafeFrame(),
             contentAlignment = Alignment.Center

@@ -25,7 +25,7 @@ PreViz is an Android app for turning a storyboard into an animatic on your phone
 
 It started as a way to rough out scenes quickly without moving between a drawing app, a timeline app and an audio recorder. Everything happens in one place, and everything stays on your device unless you choose to sync it.
 
-Version 1.5.5. Kotlin, Jetpack Compose, minSdk 29 (Android 10).
+Version 1.5.6. Kotlin, Jetpack Compose, minSdk 29 (Android 10).
 
 ## Screenshots
 
@@ -37,7 +37,8 @@ Version 1.5.5. Kotlin, Jetpack Compose, minSdk 29 (Android 10).
 
 **Draw**
 - Brush, eraser, smudge, lasso, fill, shapes, gradients, symmetry, perspective guides, a light table and a transform tool with Free, Distort and Warp modes.
-- Layers with blend modes, onion skin, selections and filters.
+- Layers with blend modes and clipping masks, onion skin, selections and filters.
+- A white canvas, and a second finger to draw freely while brush snapping is on.
 - Brush Studio: tune spacing, scatter, taper, tip, flow and pen pressure with a live preview pad. Brushes can be shared as a QR code or a text file.
 - Reads common brush file formats (see NOTICE) so you can bring in brushes you already own. PreViz ships only its own brush presets.
 
@@ -57,7 +58,7 @@ Version 1.5.5. Kotlin, Jetpack Compose, minSdk 29 (Android 10).
 2. Let Gradle sync. Install the Android 35 SDK if it asks.
 3. Run on a phone or emulator with Android 10 or newer.
 
-The Gradle wrapper scripts are not included. Run `gradle wrapper` once, or let Android Studio create them. More detail is in BUILD-NOTES.md.
+The Gradle wrapper is included. More detail is in BUILD-NOTES.md.
 
 Building on the phone itself also works: install an on-device Android IDE, install `platforms;android-35` and `build-tools;35.0.0` with `sdkmanager`, copy the project to internal storage and build the debug variant. If it runs out of memory, lower `-Xmx` in `gradle.properties` to 1024m.
 
@@ -78,10 +79,6 @@ The code is in `app/src/main/java/com/previz/app`, split into folders by job. `M
 | `screens` | HomeScreen, HomeSheets, EditorScreen, AnimaticScreen, ExportScreen, StructureScreen, ProfilePage, AppViewModel |
 | `screens/components` | Reusable UI: timeline, canvas, brush and color panels, docks, menus, dialogs |
 | `ui/theme` | Theme, StyleKit |
-
-## Not done yet
-
-Clipping masks, and a two-finger freehand override for snapping.
 
 ## License and credits
 

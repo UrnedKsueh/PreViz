@@ -1,5 +1,7 @@
 package com.previz.app.screens.components
 
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
+import com.previz.app.datamodel.clipBase
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -78,15 +80,23 @@ fun DrawScope.drawLayerStack(
         if (!l.visible) continue
         val bmp = engine.bitmaps[l.id] ?: continue
         val a = if (l.draft) minOf(l.opacity, 0.3f) else l.opacity
-        drawImage(
-            engine.imageOf(bmp),
-            dstSize = dst,
-            alpha = a,
-            colorFilter = if (l.draft) ColorFilter.tint(mono(Color(0xFF3F7CFF)), BlendMode.SrcIn) else null,
-            blendMode = l.blend.compose
-        )
-        if (showStroke && engine.stroking && l.id == activeId) {
-            drawImage(engine.imageOf(engine.strokeBitmap), dstSize = dst, alpha = brushOpacity)
+        val filter = if (l.draft) ColorFilter.tint(mono(Color(0xFF3F7CFF)), BlendMode.SrcIn) else null
+        val stroking = showStroke && engine.stroking && l.id == activeId
+        val base = clipBase(layers, l)
+        if (base == null) {
+            drawImage(engine.imageOf(bmp), dstSize = dst, alpha = a, colorFilter = filter, blendMode = l.blend.compose)
+            if (stroking) drawImage(engine.imageOf(engine.strokeBitmap), dstSize = dst, alpha = brushOpacity)
+        } else {
+            val mask = engine.bitmaps[base.id]
+            if (!base.visible || mask == null) continue
+            val group = androidx.compose.ui.graphics.Paint().apply { alpha = a; blendMode = l.blend.compose; colorFilter = filter }
+            drawIntoCanvas { canvas ->
+                canvas.saveLayer(androidx.compose.ui.geometry.Rect(0f, 0f, size.width, size.height), group)
+                drawImage(engine.imageOf(bmp), dstSize = dst)
+                if (stroking) drawImage(engine.imageOf(engine.strokeBitmap), dstSize = dst, alpha = brushOpacity)
+                drawImage(engine.imageOf(mask), dstSize = dst, blendMode = BlendMode.DstIn)
+                canvas.restore()
+            }
         }
     }
 }
@@ -392,10 +402,12 @@ fun DrawCanvas(
                                 }
                                 continue
                             }
-                            if (ev.changes.count { it.pressed } > 1) {
+                            val extra = ev.changes.count { it.pressed } > 1
+                            if (extra && guide == null) {
                                 cancelled = true
                                 break
                             }
+                            if (extra) ev.changes.forEach { it.consume() }
                             val c = ev.changes.firstOrNull { it.id == down.id }
                             if (c == null || !c.pressed) break
                             if (!started) {
@@ -403,7 +415,7 @@ fun DrawCanvas(
                                 guide = if (tool <= 2) session.snapGuide(startB, b0 - startB) else null
                                 started = true
                             }
-                            val g = guide
+                            val g = if (extra) null else guide
                             if ((c.position - restAnchor).getDistance() > restTol) {
                                 restAnchor = c.position
                                 restSince = System.currentTimeMillis()
@@ -745,15 +757,23 @@ private fun DrawScope.drawLayerStackNoPaper(engine: DrawEngine, layers: List<Lay
         if (!l.visible) continue
         val bmp = engine.bitmaps[l.id] ?: continue
         val a = if (l.draft) minOf(l.opacity, 0.3f) else l.opacity
-        drawImage(
-            engine.imageOf(bmp),
-            dstSize = dst,
-            alpha = a,
-            colorFilter = if (l.draft) ColorFilter.tint(mono(Color(0xFF3F7CFF)), BlendMode.SrcIn) else null,
-            blendMode = l.blend.compose
-        )
-        if (showStroke && engine.stroking && l.id == activeId) {
-            drawImage(engine.imageOf(engine.strokeBitmap), dstSize = dst, alpha = opacity)
+        val filter = if (l.draft) ColorFilter.tint(mono(Color(0xFF3F7CFF)), BlendMode.SrcIn) else null
+        val stroking = showStroke && engine.stroking && l.id == activeId
+        val base = clipBase(layers, l)
+        if (base == null) {
+            drawImage(engine.imageOf(bmp), dstSize = dst, alpha = a, colorFilter = filter, blendMode = l.blend.compose)
+            if (stroking) drawImage(engine.imageOf(engine.strokeBitmap), dstSize = dst, alpha = opacity)
+        } else {
+            val mask = engine.bitmaps[base.id]
+            if (!base.visible || mask == null) continue
+            val group = androidx.compose.ui.graphics.Paint().apply { alpha = a; blendMode = l.blend.compose; colorFilter = filter }
+            drawIntoCanvas { canvas ->
+                canvas.saveLayer(androidx.compose.ui.geometry.Rect(0f, 0f, size.width, size.height), group)
+                drawImage(engine.imageOf(bmp), dstSize = dst)
+                if (stroking) drawImage(engine.imageOf(engine.strokeBitmap), dstSize = dst, alpha = opacity)
+                drawImage(engine.imageOf(mask), dstSize = dst, blendMode = BlendMode.DstIn)
+                canvas.restore()
+            }
         }
     }
 }

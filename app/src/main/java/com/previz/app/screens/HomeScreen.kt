@@ -706,7 +706,7 @@ private fun SamplePreview(onOpen: () -> Unit) {
                 val ink = Color(0xFF2B2A28)
                 val line = 3.dp.toPx()
                 val st = Stroke(width = line, cap = StrokeCap.Round, join = StrokeJoin.Round)
-                drawRect(Color(0xFFECE8DC))
+                drawRect(Color(0xFFFFFFFF))
                 drawLine(ink, Offset(0f, h * 0.78f), Offset(w, h * 0.78f), line, StrokeCap.Round)
                 when (idx) {
                     0 -> {
